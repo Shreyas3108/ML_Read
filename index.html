@@ -1,0 +1,1464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Interactive visual revision of ML algorithms and evaluation metrics, with a credit-risk slant.">
+<title>ML Interview Playground</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one column of "labs". Each problem type gets a one-line hook, one live diagram you can drag, then a short flash-card strip. The sticky chip row is the map. */
+:root{
+  --bg:#EEF2F6; --surface:#FFFFFF; --sunk:#E2E8F0; --ink:#131C2E; --muted:#56637A; --line:#CBD4E0;
+  --pos:#0A7F72; --neg:#C9541E; --accent:#4347C9; --alt:#B03A78;
+  --display:"Space Grotesk",Inter,system-ui,sans-serif;
+  --body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1420; --surface:#161E2E; --sunk:#202B40; --ink:#E7ECF4; --muted:#9AA7BC; --line:#2E3A51;
+    --pos:#2CC4B2; --neg:#F08A52; --accent:#9296FF; --alt:#E877B3; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1420; --surface:#161E2E; --sunk:#202B40; --ink:#E7ECF4; --muted:#9AA7BC; --line:#2E3A51;
+  --pos:#2CC4B2; --neg:#F08A52; --accent:#9296FF; --alt:#E877B3; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+h1{font-size:clamp(2rem,6vw,3.2rem);font-weight:700;letter-spacing:-.02em}
+h2{font-size:clamp(1.45rem,3.4vw,2rem);font-weight:700;letter-spacing:-.01em}
+h3{font-size:1rem;font-weight:700}
+p{margin:0}
+code,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+code{font-size:.82em;background:var(--sunk);padding:1px 5px;border-radius:4px;white-space:nowrap}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.eyebrow{font:600 .72rem/1 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+
+/* hero + map */
+.hero{padding-block:36px 20px;display:grid;gap:14px}
+.hero p.lead{font-size:1.1rem;color:var(--muted);max-width:56ch}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
+.tile{display:grid;gap:6px;padding:12px;background:var(--sunk);border-radius:10px;color:var(--ink);text-decoration:none;min-width:0}
+.tile:hover{background:color-mix(in srgb,var(--accent) 16%,var(--sunk))}
+.tile b{font:700 .95rem/1.2 var(--display)}
+
+/* sticky nav */
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:8px;scrollbar-width:none}
+.nav a{flex:none;font:600 .82rem/1 var(--body);color:var(--muted);text-decoration:none;padding:8px 12px;border-radius:999px}
+.nav a:hover{color:var(--ink);background:var(--sunk)}
+
+/* sections */
+.sec{padding-block:36px 8px;scroll-margin-top:52px;display:grid;gap:16px}
+.sec-head{display:grid;gap:8px}
+.hook{font-size:1.05rem;max-width:62ch}
+.hook b{color:var(--accent)}
+.lab{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:18px;min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+.col{display:grid;gap:12px;min-width:0}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.lab{padding:14px}}
+svg{display:block;width:100%;height:auto;max-width:100%}
+.fig-note{font-size:.82rem;color:var(--muted)}
+.sides{display:flex;justify-content:space-between;gap:8px;font:600 .74rem/1.2 var(--body);color:var(--muted);letter-spacing:.03em}
+
+/* controls */
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.btn{font:600 .82rem/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 13px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.on,.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.ctl{display:grid;grid-template-columns:minmax(0,7.5rem) minmax(0,1fr) 3.6rem;gap:10px;align-items:center;font-size:.88rem}
+.ctl label{font-weight:600}
+.ctl output{font:500 .82rem var(--mono);text-align:right;color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--accent);margin:0}
+
+/* svg marks */
+.r-tp{fill:var(--pos);opacity:.82}.r-fn{fill:var(--pos);opacity:.22}
+.r-fp{fill:var(--neg);opacity:.82}.r-tn{fill:var(--neg);opacity:.2}
+.o-pos{fill:none;stroke:var(--pos);stroke-width:1.5}.o-neg{fill:none;stroke:var(--neg);stroke-width:1.5}
+.axis{fill:none;stroke:var(--line);stroke-width:1}
+.thr{fill:none;stroke:var(--ink);stroke-width:2}
+.thr-h{fill:var(--ink);stroke:var(--surface);stroke-width:2;cursor:ew-resize}
+.t{fill:var(--muted);font:500 11px var(--body)}
+.curve{fill:none;stroke:var(--accent);stroke-width:2.2}
+.dash{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4}
+.dot{fill:var(--alt);stroke:var(--surface);stroke-width:2}
+#dens{touch-action:pan-y;cursor:ew-resize}
+
+/* legend */
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.78rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+
+/* confusion matrix */
+.cm{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:stretch}
+.cm-h{font:600 .7rem/1.2 var(--body);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);display:grid;place-items:center;text-align:center;padding:2px}
+.cell{border-radius:10px;padding:10px 8px;display:grid;gap:2px;justify-items:center;text-align:center;transition:opacity .15s;min-width:0}
+.cell .num{font-size:1.5rem;font-weight:700;line-height:1.1}
+.cell small{font-size:.72rem;font-weight:600}
+.cell[data-c=tp]{background:var(--pos);color:var(--surface)}
+.cell[data-c=fp]{background:var(--neg);color:var(--surface)}
+.cell[data-c=fn]{background:color-mix(in srgb,var(--pos) 20%,var(--surface));color:var(--ink)}
+.cell[data-c=tn]{background:color-mix(in srgb,var(--neg) 18%,var(--surface));color:var(--ink)}
+.cell.off{opacity:.18}
+
+/* metric rows */
+.ms{display:grid;gap:6px}
+.m{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;align-items:baseline;text-align:left;font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:10px;padding:7px 9px;width:100%}
+button.m{cursor:pointer}
+button.m:hover,button.m[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.m-name{font:700 .95rem var(--display)}
+.m-val{font:700 1rem var(--mono);font-variant-numeric:tabular-nums}
+.m-bar{grid-column:1/-1;height:7px;border-radius:99px;background:var(--sunk);overflow:hidden}
+.m-bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .18s}
+.m-hook{grid-column:1/-1;font-size:.8rem;color:var(--muted)}
+.verdict{font:600 .98rem/1.35 var(--body);padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--alt) 12%,var(--surface))}
+.curves{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;align-items:start;border-top:1px solid var(--line);padding-top:16px}
+.curves figure{margin:0;display:grid;gap:6px;min-width:0}
+.curves figcaption{font-size:.85rem}
+.curves figcaption b{font-family:var(--display)}
+
+/* flash cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0 22px}
+.card{border-top:1px solid var(--line);padding-block:12px;display:grid;gap:4px;align-content:start;min-width:0}
+.card p{font-size:.86rem;color:var(--muted)}
+.card p b{color:var(--ink)}
+
+/* ranking */
+.rank{display:flex;gap:6px;align-items:flex-end}
+.rk{flex:1;min-width:0;display:grid;gap:5px;justify-items:stretch}
+.rk button{font:700 .8rem var(--mono);border:1.5px solid var(--line);background:var(--surface);color:var(--muted);border-radius:8px;padding:10px 0;cursor:pointer}
+.rk button[aria-pressed=true]{background:var(--pos);border-color:var(--pos);color:var(--surface)}
+.rk.dim{opacity:.3}
+.rk .w{background:var(--accent);border-radius:3px 3px 0 0;opacity:.75}
+.rk .wbox{height:46px;display:flex;align-items:flex-end}
+.rk .wbox .w{width:100%}
+
+/* gauge */
+.gauge{position:relative;height:12px;border-radius:99px;background:linear-gradient(90deg,var(--neg),var(--sunk) 50%,var(--pos))}
+.gauge i{position:absolute;top:-5px;width:4px;height:22px;margin-left:-2px;border-radius:2px;background:var(--ink);transition:left .15s}
+.gauge-l{display:flex;justify-content:space-between;font:500 .72rem var(--mono);color:var(--muted)}
+.big{font:700 2rem/1 var(--mono);font-variant-numeric:tabular-nums}
+.c-a{fill:var(--accent)}.c-b{fill:var(--alt)}
+.bx-a{fill:none;stroke:var(--pos);stroke-width:3}.bx-b{fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:7 4}
+.bx-i{fill:var(--alt);opacity:.55}
+.stick{fill:none;stroke:var(--alt);stroke-width:2}
+.sq{fill:var(--alt);opacity:.16}
+.pt{fill:var(--ink)}.pt-o{fill:var(--alt)}
+.fit{fill:none;stroke:var(--accent);stroke-width:2.2}
+
+/* text overlap */
+.sent{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.sent .who{flex:0 0 100%;font:600 .72rem var(--body);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.tok{font:500 .92rem var(--mono);padding:4px 8px;border-radius:6px;background:var(--sunk);color:var(--muted)}
+.tok.hit{background:var(--pos);color:var(--surface)}
+
+/* quiz */
+.quiz{display:grid;gap:14px}
+.quiz .q{font:700 clamp(1.1rem,2.6vw,1.4rem)/1.25 var(--display);text-wrap:balance}
+.quiz .a{display:grid;gap:4px;padding:12px;border-radius:10px;background:color-mix(in srgb,var(--pos) 13%,var(--surface))}
+.quiz .a b{font:700 1.1rem var(--display)}
+.dots{display:flex;gap:5px;align-items:center}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--sunk)}
+.dots i.done{background:var(--pos)}.dots i.now{background:var(--accent)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;counter-reset:s;padding:0;margin:0;list-style:none}
+.steps li{counter-increment:s;display:grid;gap:4px;padding:12px;background:var(--sunk);border-radius:10px;font-size:.9rem}
+.steps li::before{content:counter(s);font:700 1.3rem var(--display);color:var(--accent)}
+.traps{display:grid;gap:0;padding:0;margin:0;list-style:none}
+.traps li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px;border-top:1px solid var(--line);padding-block:10px;font-size:.9rem}
+.traps li span:first-child{font-weight:600}
+.traps li span:last-child{color:var(--muted)}
+@media (max-width:560px){.traps li{grid-template-columns:minmax(0,1fr)}}
+/* algorithms part */
+.part{padding-block:40px 0;margin-top:28px;border-top:1px solid var(--line);display:grid;gap:8px;scroll-margin-top:52px}
+.part h2{font-size:clamp(1.8rem,4.6vw,2.6rem)}
+.map-h{margin-top:8px}
+.nav .sep{flex:none;width:1px;background:var(--line);margin:4px 4px}
+.pipe{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pipe .arrow{color:var(--muted);font-weight:700}
+.box{font:600 .8rem/1.2 var(--body);padding:8px 10px;border-radius:8px;background:var(--sunk);text-align:center}
+.box.out{background:var(--accent);color:var(--surface)}
+.stack{display:grid;gap:6px}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.duo>div{display:grid;gap:8px;align-content:start;min-width:0}
+.stage{border-radius:8px}
+.block{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1.5px dashed var(--line);border-radius:12px;padding:8px 10px}
+.block-l{flex:0 0 100%;font:600 .7rem var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.detail{padding:12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 9%,var(--surface));display:grid;gap:4px}
+.detail b{font:700 1.05rem var(--display)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:.88rem;margin:0}
+.kv dt{font-weight:600;color:var(--muted)}.kv dd{margin:0}
+.how{margin:0;padding-left:1.3em;display:grid;gap:4px;font-size:.88rem}
+.glyph{width:72px;height:48px}
+.g-l{fill:none;stroke:var(--muted);stroke-width:1.5}
+.g-s{fill:none;stroke:var(--accent);stroke-width:2}
+.g-a{fill:var(--accent)}.g-b{fill:var(--alt)}
+.c-pos{fill:var(--pos)}.c-neg{fill:var(--neg)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.86rem}
+th,td{text-align:left;padding:8px 10px;border-top:1px solid var(--line);vertical-align:top}
+th{font:600 .72rem var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-top:0}
+td:first-child{font:700 .92rem var(--display)}
+.att-l{fill:none;stroke:var(--accent)}
+.tk{fill:var(--ink);font:500 13px var(--mono)}.tk.sel{fill:var(--accent);font-weight:700}
+.node-s{fill:var(--accent)}.node-l{fill:var(--pos)}.edge{fill:none;stroke:var(--muted);stroke-width:1.5}
+.tick{fill:none;stroke:var(--muted);stroke-width:1;opacity:.6}.bin{fill:none;stroke:var(--alt);stroke-width:2}
+.pt-v{fill:none;stroke:var(--muted);stroke-width:1.4}
+.curve2{fill:none;stroke:var(--alt);stroke-width:2.2}
+.dot2{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+/* deep-dive drawers */
+.deep{border:1px solid var(--line);border-radius:12px;background:var(--surface);min-width:0}
+.deep summary{cursor:pointer;list-style:none;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;font:700 .98rem var(--display)}
+.deep summary::-webkit-details-marker{display:none}
+.deep summary::after{content:"+";font:700 1.25rem/1 var(--mono);color:var(--accent)}
+.deep[open] summary::after{content:"−"}
+.deep summary span{font:500 .8rem var(--body);color:var(--muted)}
+.qa{margin:0;padding:0 14px 6px}
+.qa>div{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);gap:4px 18px;border-top:1px solid var(--line);padding-block:11px;font-size:.9rem}
+.qa dt{font-weight:600}.qa dd{margin:0}
+@media (max-width:640px){.qa>div{grid-template-columns:minmax(0,1fr)}}
+footer{padding-block:28px 40px;color:var(--muted);font-size:.82rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+html{color-scheme:light dark}img{max-width:100%}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">Interview revision · credit risk + foundation models · 35 minutes, 75 with the deep dives</p>
+    <h1>ML Interview Playground</h1>
+    <p class="lead">Drag a slider. Watch the picture move. Each lab leaves you with one hook to say out loud.</p>
+    <div class="row"><button class="btn" id="deep-all" type="button">Open all deep dives</button><span class="fig-note">Each lab ends with a “Go deeper” drawer: the follow-up questions interviewers ask, with short answers.</span></div>
+    <p class="eyebrow map-h">Part 1 · Algorithms</p>
+    <nav class="map" aria-label="Algorithms">
+      <a class="tile" href="#logit"><span class="eyebrow">Linear · Logistic</span><b>Line → sigmoid → probability</b></a>
+      <a class="tile" href="#tree"><span class="eyebrow">Tree · Forest · Boosting</span><b>Best split · bagging · GBM</b></a>
+      <a class="tile" href="#lgbm"><span class="eyebrow">LightGBM</span><b>Leaf-wise · histograms</b></a>
+      <a class="tile" href="#attention"><span class="eyebrow">Attention</span><b>Query · Key · Value</b></a>
+      <a class="tile" href="#transformer"><span class="eyebrow">Transformer</span><b>Blocks · BERT vs GPT</b></a>
+      <a class="tile" href="#family"><span class="eyebrow">The rest</span><b>kNN · SVM · K-means · PCA · nets</b></a>
+    </nav>
+    <p class="eyebrow map-h">Part 2 · Metrics</p>
+    <nav class="map" aria-label="Problem type to metric map">
+      <a class="tile" href="#classify"><span class="eyebrow">Predict a class</span><b>Precision · Recall · F1 · AUC</b></a>
+      <a class="tile" href="#regress"><span class="eyebrow">Predict a number</span><b>MAE · RMSE · R²</b></a>
+      <a class="tile" href="#rank"><span class="eyebrow">Order a list</span><b>P@k · MRR · NDCG</b></a>
+      <a class="tile" href="#cluster"><span class="eyebrow">Group, no labels</span><b>Silhouette · Inertia</b></a>
+      <a class="tile" href="#text"><span class="eyebrow">Generate text</span><b>BLEU · ROUGE · Perplexity</b></a>
+      <a class="tile" href="#boxes"><span class="eyebrow">Find objects</span><b>IoU · mAP</b></a>
+    </nav>
+  </header>
+</div>
+
+<div class="nav"><div class="wrap">
+  <a href="#logit">Logistic</a><a href="#tree">Tree</a><a href="#boost">Boosting</a><a href="#lgbm">LightGBM</a><a href="#attention">Attention</a><a href="#transformer">Transformer</a><a href="#family">More</a><a href="#pd">PD model</a><span class="sep"></span>
+  <a href="#classify">Classify</a><a href="#regress">Regress</a><a href="#rank">Rank</a><a href="#cluster">Cluster</a><a href="#text">Text</a><a href="#boxes">Boxes</a><a href="#quiz">Quiz</a><a href="#answer">Answer script</a>
+</div></div>
+
+<main class="wrap">
+
+<div class="part" id="algos">
+  <p class="eyebrow">Part 1</p>
+  <h2>Algorithms</h2>
+  <p class="hook">How each model learns, in one picture. Examples use credit data: who repays, who defaults.</p>
+</div>
+
+<!-- ================= LOGISTIC ================= -->
+<section class="sec" id="logit">
+  <div class="sec-head">
+    <p class="eyebrow">Linear &amp; logistic regression</p>
+    <h2>A straight line, squashed into a probability</h2>
+    <p class="hook">Score = <b>weights × features</b>. The sigmoid squeezes that score into 0–1. Each weight is a change in log-odds, which is why scorecards are built on it.</p>
+  </div>
+  <div class="lab">
+    <div class="two">
+      <div class="col">
+        <svg id="lg" viewBox="0 0 440 210" role="img" aria-label="Sigmoid curve over borrowers who defaulted or repaid"></svg>
+        <div class="legend"><span><i style="background:var(--pos)"></i>defaulted (1)</span><span><i style="background:var(--neg)"></i>repaid (0)</span><span><i style="background:var(--alt)"></i>error for each borrower</span></div>
+        <div class="ctl"><label for="lg-w">Weight</label><input type="range" id="lg-w" min="0" max="30" step="0.5" value="4"><output id="lg-w-o" for="lg-w"></output></div>
+        <div class="ctl"><label for="lg-c">Bias (shift)</label><input type="range" id="lg-c" min="0.1" max="0.9" step="0.01" value="0.4"><output id="lg-c-o" for="lg-c"></output></div>
+        <div class="row"><button class="btn primary" id="lg-fit">Fit it for me</button><span class="fig-note">Runs gradient descent on log loss.</span></div>
+      </div>
+      <div class="col">
+        <div class="ms">
+          <div class="m" data-m="lg-ll"><span class="m-name">Log loss</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">What training minimises. Lower is better.</span></div>
+          <div class="m" data-m="lg-acc"><span class="m-name">Accuracy at 0.5</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Share of borrowers on the right side of the 0.5 line.</span></div>
+        </div>
+        <p class="verdict" id="lg-verdict" aria-live="polite"></p>
+        <p class="fig-note"><code>p = 1 / (1 + e^−(w·x + b))</code> · <code>log(p / (1−p)) = w·x + b</code></p>
+      </div>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>Linear regression</h3><p>Same line, no squashing. Fits by least squares. Predicts a number.</p></div>
+    <div class="card"><h3>Reading a weight</h3><p>One unit more of x multiplies the odds by <code>e^w</code>. Sign gives direction.</p></div>
+    <div class="card"><h3>L1 vs L2</h3><p><b>L1 (Lasso)</b> pushes weights to exactly zero: feature selection. <b>L2 (Ridge)</b> shrinks all of them: stability.</p></div>
+    <div class="card"><h3>Scorecard</h3><p>Bin each feature, replace bins with WoE, fit logistic, scale weights to points.</p></div>
+    <div class="card"><h3>Watch out</h3><p>Only linear in log-odds. Correlated features make weights unstable. Scale features before regularising.</p></div>
+  </div>
+  <details class="deep">
+    <summary><div>Go deeper <span>· 6 follow-ups on logistic regression</span></div></summary>
+    <dl class="qa">
+      <div><dt>Why log loss and not squared error?</dt><dd>Log loss is the negative log-likelihood of a yes/no outcome. With a sigmoid it is convex: one global minimum. Squared error through a sigmoid is not convex, and its gradient vanishes when the model is confidently wrong.</dd></div>
+      <div><dt>What is the gradient?</dt><dd><code>(p − y) · x</code>. Prediction error times the feature. Same form as linear regression.</dd></div>
+      <div><dt>How is it fitted?</dt><dd>No closed form. Gradient descent or Newton's method (IRLS). Linear regression does have one: <code>(XᵀX)⁻¹Xᵀy</code>.</dd></div>
+      <div><dt>Two features are highly correlated. What breaks?</dt><dd>Predictions stay fine. Weights become unstable: signs flip, standard errors blow up, so you cannot interpret them. Detect with VIF (above 5–10). Fix: drop one, combine them, or use L2.</dd></div>
+      <div><dt>You under-sampled the goods. Is the PD still right?</dt><dd>No. Sampling shifts only the intercept. If you kept a share <code>β</code> of goods, add <code>ln(β)</code> to the log-odds, or recalibrate on the full population.</dd></div>
+      <div><dt>How do weights become scorecard points?</dt><dd><code>Score = Offset + Factor × ln(odds)</code>, with <code>Factor = PDO / ln 2</code>. PDO 20 means every 20 points doubles the good:bad odds. Each feature bin gets points from its WoE × weight.</dd></div>
+    </dl>
+  </details>
+</section>
+
+<!-- ================= TREE ================= -->
+<section class="sec" id="tree">
+  <div class="sec-head">
+    <p class="eyebrow">Decision tree</p>
+    <h2>Ask the question that leaves the purest piles</h2>
+    <p class="hook">A tree tries every cut point on every feature and keeps the one with the biggest <b>gain</b>: the drop in impurity from parent to children. Then it repeats inside each pile.</p>
+  </div>
+  <div class="lab">
+    <div class="two">
+      <div class="col">
+        <div class="sides"><span>◀ left pile</span><span>right pile ▶</span></div>
+        <svg id="tr" viewBox="0 0 440 170" role="img" aria-label="Borrowers on a line with a movable split and the gain curve"></svg>
+        <div class="legend"><span><i style="background:var(--pos)"></i>defaulted</span><span><i style="background:var(--neg)"></i>repaid</span><span><i style="background:var(--accent)"></i>gain at every possible cut</span></div>
+        <div class="ctl"><label for="tr-t">Cut point</label><input type="range" id="tr-t" min="0.02" max="0.98" step="0.01" value="0.25"><output id="tr-t-o" for="tr-t"></output></div>
+        <div class="row"><button class="btn primary" id="tr-best">Best split</button></div>
+      </div>
+      <div class="col">
+        <div class="ms">
+          <div class="m" data-m="tr-gl"><span class="m-name">Gini, left pile</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook" id="tr-lh"></span></div>
+          <div class="m" data-m="tr-gr"><span class="m-name">Gini, right pile</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook" id="tr-rh"></span></div>
+          <div class="m" data-m="tr-gain"><span class="m-name">Gain</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Parent Gini 0.50 minus the size-weighted Gini of the two piles.</span></div>
+        </div>
+        <p class="verdict" id="tr-verdict" aria-live="polite"></p>
+        <p class="fig-note"><code>Gini = 1 − Σ p²</code>. 0 = pure pile. 0.5 = a 50/50 mix.</p>
+      </div>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>Gini vs entropy</h3><p>Entropy is <code>−Σ p·log p</code>. Both measure mix. They pick nearly the same splits.</p></div>
+    <div class="card"><h3>Regression tree</h3><p>Split to reduce variance. Each leaf predicts the mean of its rows.</p></div>
+    <div class="card"><h3>Good at</h3><p>Non-linear shapes, interactions, mixed scales. No feature scaling needed.</p></div>
+    <div class="card"><h3>Bad at</h3><p>One deep tree memorises noise (high variance). Fix: limit depth, min rows per leaf, or use many trees.</p></div>
+  </div>
+  <details class="deep">
+    <summary><div>Go deeper <span>· 5 follow-ups on trees</span></div></summary>
+    <dl class="qa">
+      <div><dt>Why do trees not need feature scaling?</dt><dd>A split depends only on the order of values. Any monotone transform (log, scaling) gives the same tree.</dd></div>
+      <div><dt>How are missing values handled?</dt><dd>LightGBM and XGBoost learn a default direction: at each split, missing rows go to whichever side gives more gain. Classic CART uses surrogate splits.</dd></div>
+      <div><dt>Which feature importance do you trust?</dt><dd>Split count and gain are biased toward features with many distinct values. Permutation importance on validation data, or SHAP, is safer.</dd></div>
+      <div><dt>Can a tree extrapolate?</dt><dd>No. A leaf predicts the average of its training rows, so outside the training range the output is flat. Matters for features that trend over time.</dd></div>
+      <div><dt>How do you stop a tree overfitting?</dt><dd>Pre-prune: max depth, minimum rows per leaf, minimum gain to split. Post-prune: grow fully, then cut branches that do not pay for their complexity.</dd></div>
+    </dl>
+  </details>
+</section>
+
+<!-- ================= BOOSTING ================= -->
+<section class="sec" id="boost">
+  <div class="sec-head">
+    <p class="eyebrow">Random forest · Gradient boosting</p>
+    <h2>Many trees, two ways to combine them</h2>
+    <p class="hook"><b>Bagging</b> builds trees side by side and averages them: less variance. <b>Boosting</b> builds them in a chain, each fixing what is left: less bias.</p>
+  </div>
+  <div class="lab">
+    <div class="duo">
+      <div>
+        <h3>Bagging · Random forest</h3>
+        <div class="pipe"><div class="stack"><span class="box">tree on sample A</span><span class="box">tree on sample B</span><span class="box">tree on sample C</span></div><span class="arrow">→</span><span class="box out">average or vote</span></div>
+        <p class="fig-note">Each tree sees a random sample of rows, and a random subset of features at each split.</p>
+      </div>
+      <div>
+        <h3>Boosting · GBM</h3>
+        <div class="pipe"><span class="box">tree 1</span><span class="arrow">→</span><span class="box">tree 2 fits the errors</span><span class="arrow">→</span><span class="box">tree 3 fits what is left</span><span class="arrow">→</span><span class="box out">sum</span></div>
+        <p class="fig-note">Each new tree is added with a small step, the learning rate.</p>
+      </div>
+    </div>
+    <div class="two" style="border-top:1px solid var(--line);padding-top:16px">
+      <div class="col">
+        <p class="eyebrow">Boosting, live</p>
+        <svg id="gb" viewBox="0 0 440 230" role="img" aria-label="Boosted model fitting data points as trees are added"></svg>
+        <div class="legend"><span><i style="background:var(--ink)"></i>training rows</span><span><i style="border:1.5px solid var(--muted)"></i>validation rows</span><span><i style="background:var(--accent)"></i>model so far</span></div>
+        <div class="ctl"><label for="gb-m">Trees</label><input type="range" id="gb-m" min="0" max="60" step="1" value="3"><output id="gb-m-o" for="gb-m"></output></div>
+        <div class="ctl"><label for="gb-lr">Learning rate</label><input type="range" id="gb-lr" min="0.05" max="1" step="0.05" value="0.3"><output id="gb-lr-o" for="gb-lr"></output></div>
+      </div>
+      <div class="col">
+        <div class="ms">
+          <div class="m" data-m="gb-tr"><span class="m-name">Training error</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Always falls as trees are added.</span></div>
+          <div class="m" data-m="gb-va"><span class="m-name">Validation error</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Falls, then flattens or rises. Stop there.</span></div>
+        </div>
+        <p class="verdict" id="gb-verdict" aria-live="polite"></p>
+        <p class="fig-note">Each tree here is one split (a stump). Small learning rate + more trees usually generalises better.</p>
+      </div>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>Random forest</h3><p>Bootstrap rows + random features per split. Rows left out give a free validation score (OOB).</p></div>
+    <div class="card"><h3>Gradient boosting</h3><p>Each tree fits the negative gradient of the loss. For squared error that is the residual.</p></div>
+    <div class="card"><h3>XGBoost</h3><p>Boosting with second-order gradients and a penalty on leaf weights. Grows level by level.</p></div>
+    <div class="card"><h3>AdaBoost</h3><p>Older boosting. Re-weights the rows the last tree got wrong.</p></div>
+    <div class="card"><h3>Early stopping</h3><p>Watch validation error. Stop when it has not improved for N rounds.</p></div>
+  </div>
+  <details class="deep">
+    <summary><div>Go deeper <span>· 6 follow-ups on forests and boosting</span></div></summary>
+    <dl class="qa">
+      <div><dt>Why does averaging trees cut variance?</dt><dd>For B trees with variance σ² and pairwise correlation ρ: <code>Var = ρσ² + (1−ρ)σ²/B</code>. More trees remove the second term. Random feature subsets lower ρ, which removes the first.</dd></div>
+      <div><dt>Why deep trees in a forest but shallow ones in boosting?</dt><dd>A forest wants low-bias, high-variance trees and fixes the variance by averaging. Boosting wants weak, high-bias trees and fixes the bias in sequence.</dd></div>
+      <div><dt>What is the “gradient” in gradient boosting?</dt><dd>For each row, the negative derivative of the loss with respect to the current prediction. Squared error gives <code>y − ŷ</code>. Log loss gives <code>y − p</code>. The next tree is fitted to these.</dd></div>
+      <div><dt>XGBoost's leaf value and split gain?</dt><dd>With G and H the sums of first and second derivatives in a leaf: <code>w = −G / (H + λ)</code>. <code>Gain = ½[G_L²/(H_L+λ) + G_R²/(H_R+λ) − G²/(H+λ)] − γ</code>. λ shrinks leaves, γ is the price of a split.</dd></div>
+      <div><dt>Do more trees overfit?</dt><dd>Forest: no, the error flattens out. Boosting: yes, each tree keeps chasing the training error, so use early stopping.</dd></div>
+      <div><dt>Learning rate versus number of trees?</dt><dd>They trade off. Halve the learning rate and you need roughly twice the trees. Smaller steps usually generalise better and cost more time.</dd></div>
+    </dl>
+  </details>
+</section>
+
+<!-- ================= LIGHTGBM ================= -->
+<section class="sec" id="lgbm">
+  <div class="sec-head">
+    <p class="eyebrow">LightGBM</p>
+    <h2>Boosting made fast: grow the best leaf, test fewer cuts</h2>
+    <p class="hook">Two ideas to say first. <b>Leaf-wise growth</b>: always split the leaf with the biggest gain. <b>Histograms</b>: bucket each feature, then test only the bucket edges.</p>
+  </div>
+  <div class="lab">
+    <div class="two">
+      <div class="col">
+        <div class="row" role="group" aria-label="Tree growth strategy" id="lv-btns">
+          <button class="btn" data-mode="leaf">Leaf-wise (LightGBM)</button>
+          <button class="btn" data-mode="level">Level-wise (classic XGBoost)</button>
+        </div>
+        <svg id="tr2" viewBox="0 0 440 200" role="img" aria-label="Tree shape for the chosen growth strategy"></svg>
+        <div class="legend"><span><i style="background:var(--accent);border-radius:50%"></i>split</span><span><i style="background:var(--pos)"></i>leaf</span></div>
+        <div class="ctl"><label for="lv-n">Leaves</label><input type="range" id="lv-n" min="2" max="8" step="1" value="5"><output id="lv-n-o" for="lv-n"></output></div>
+        <p class="verdict" id="lv-verdict" aria-live="polite"></p>
+      </div>
+      <div class="col">
+        <p class="eyebrow">Histogram binning</p>
+        <svg id="hb" viewBox="0 0 300 80" role="img" aria-label="Feature values grouped into bins"></svg>
+        <div class="ctl"><label for="hb-n">Bins</label><input type="range" id="hb-n" min="2" max="32" step="1" value="8"><output id="hb-n-o" for="hb-n"></output></div>
+        <p class="eyebrow">Cut points to test</p>
+        <p class="big" id="hb-v"></p>
+        <p class="fig-note">120 income values. Without bins, every gap is a candidate cut. With bins, only the edges are. Default is 255 bins on millions of rows.</p>
+      </div>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>GOSS</h3><p>Gradient-based one-side sampling. Keep every row with a large gradient (badly predicted), sample from the rest.</p></div>
+    <div class="card"><h3>EFB</h3><p>Exclusive feature bundling. Sparse features that are rarely non-zero together are merged into one.</p></div>
+    <div class="card"><h3>Main knobs</h3><p><code>num_leaves</code> (complexity), <code>min_data_in_leaf</code>, <code>learning_rate</code> with early stopping, <code>feature_fraction</code>, <code>lambda_l1/l2</code>.</p></div>
+    <div class="card"><h3>Credit-risk settings</h3><p><code>monotone_constraints</code> so risk never falls as delinquencies rise. <code>scale_pos_weight</code> for rare defaults, then recalibrate. SHAP for reason codes.</p></div>
+    <div class="card"><h3>vs XGBoost · CatBoost</h3><p>XGBoost: level-wise by default, has a histogram mode too. CatBoost: symmetric trees, ordered target encoding for categoricals.</p></div>
+  </div>
+  <details class="deep">
+    <summary><div>Go deeper <span>· 6 follow-ups on LightGBM</span></div></summary>
+    <dl class="qa">
+      <div><dt>How do you keep leaf-wise growth from overfitting?</dt><dd>Keep <code>num_leaves</code> well below <code>2^max_depth</code>. Raise <code>min_data_in_leaf</code> (hundreds to thousands on large data). Cap <code>max_depth</code>.</dd></div>
+      <div><dt>GOSS, with numbers?</dt><dd>Keep the top a% of rows by gradient size (say 20%). Randomly sample b% of the rest (say 10%). Up-weight those sampled rows by <code>(1−a)/b</code> so the gain estimate stays unbiased.</dd></div>
+      <div><dt>What is the histogram subtraction trick?</dt><dd>A child's histogram = parent's histogram − sibling's. So only the smaller child is built from data.</dd></div>
+      <div><dt>How does it split a categorical feature?</dt><dd>It sorts the categories by their gradient statistics and searches for the best cut along that order, instead of one-hot encoding. High-cardinality features can overfit: use <code>cat_smooth</code> and <code>min_data_per_group</code>.</dd></div>
+      <div><dt>What order do you tune in?</dt><dd>Fix learning rate near 0.05 with early stopping. Then <code>num_leaves</code> and <code>min_data_in_leaf</code>. Then <code>feature_fraction</code> and <code>bagging_fraction</code>. Then L1/L2. Last, lower the learning rate and retrain.</dd></div>
+      <div><dt>How does a monotone constraint work?</dt><dd>A split is rejected if it would make the two child outputs break the required direction, and child values are bounded by their neighbours. Costs a little accuracy, buys explainability.</dd></div>
+    </dl>
+  </details>
+</section>
+
+<!-- ================= ATTENTION ================= -->
+<section class="sec" id="attention">
+  <div class="sec-head">
+    <p class="eyebrow">Attention</p>
+    <h2>Each word asks: who here matters to me?</h2>
+    <p class="hook"><b>Query</b> = what I am looking for. <b>Key</b> = what I offer. <b>Value</b> = what I hand over. Match query to keys, turn the matches into weights, take a weighted mix of values.</p>
+  </div>
+  <div class="lab">
+    <div class="row" id="at-toks" role="group" aria-label="Pick the word doing the looking"><span class="eyebrow">Word doing the looking</span></div>
+    <div class="two">
+      <div class="col">
+        <div class="sides"><span>query</span><span>keys it looks at · weight</span></div>
+        <svg id="att" viewBox="0 0 360 290" role="img" aria-label="Attention lines from the chosen word to every word"></svg>
+        <div class="row"><button class="btn" id="at-mask" aria-pressed="false">Causal mask: off</button></div>
+        <div class="ctl"><label for="at-s">Sharpness</label><input type="range" id="at-s" min="0.3" max="3" step="0.1" value="1"><output id="at-s-o" for="at-s"></output></div>
+      </div>
+      <div class="col">
+        <p class="verdict" id="at-verdict" aria-live="polite"></p>
+        <p class="eyebrow">Top weights</p>
+        <div class="ms" id="at-bars"></div>
+        <ol class="how">
+          <li><b>Score</b> each pair: <code>query · key</code></li>
+          <li><b>Scale</b>: divide by <code>√d_k</code></li>
+          <li><b>Softmax</b>: scores become weights that sum to 1</li>
+          <li><b>Mix</b>: output = Σ weight × value</li>
+        </ol>
+        <p class="fig-note"><code>Attention(Q,K,V) = softmax(QKᵀ / √d_k) · V</code>. Scores here are a toy example, not a trained model.</p>
+      </div>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>Why ÷ √d_k</h3><p>Dot products grow with vector size. Big scores make softmax one-hot and gradients vanish. Slide “Sharpness” up to see it.</p></div>
+    <div class="card"><h3>Multi-head</h3><p>Several attention patterns run side by side (one tracks grammar, one tracks who-is-who), then get concatenated.</p></div>
+    <div class="card"><h3>Self · Cross · Causal</h3><p><b>Self</b>: a sequence looks at itself. <b>Cross</b>: decoder looks at encoder output. <b>Causal</b>: only look left.</p></div>
+    <div class="card"><h3>Cost</h3><p>Every token looks at every token: <code>O(n²)</code> in sequence length. This is what limits context size.</p></div>
+    <div class="card"><h3>Why it beat RNNs</h3><p>Any two tokens connect in one step, and all positions train in parallel.</p></div>
+  </div>
+  <details class="deep">
+    <summary><div>Go deeper <span>· 6 follow-ups on attention</span></div></summary>
+    <dl class="qa">
+      <div><dt>Work one example by hand.</dt><dd>Scores 2, 1, 0. Exponentials: 7.39, 2.72, 1.00. Sum 11.11. Weights: <b>0.67, 0.24, 0.09</b>. Output = 0.67·v₁ + 0.24·v₂ + 0.09·v₃.</dd></div>
+      <div><dt>What are the shapes?</dt><dd>Input X is n × d. <code>Q = XW_Q</code>, <code>K = XW_K</code>, <code>V = XW_V</code>. <code>QKᵀ</code> is n × n: one row of weights per token. Output is n × d. With h heads each head uses d/h dimensions, then the heads are concatenated and projected.</dd></div>
+      <div><dt>Why exactly √d_k?</dt><dd>If the parts of q and k have variance 1, their dot product has variance d_k. Dividing by √d_k brings the variance back to 1, so softmax stays in its sensitive range.</dd></div>
+      <div><dt>Why many heads and not one big one?</dt><dd>One softmax produces one pattern. Separate heads can each focus on a different relation. Parameter count stays about the same because each head is smaller.</dd></div>
+      <div><dt>How is the mask applied?</dt><dd>Add −∞ to the blocked scores before softmax. Their weight becomes exactly 0. Padding is masked the same way.</dd></div>
+      <div><dt>Is attention an explanation?</dt><dd>Not reliably. Weights show where information flowed in one layer, not why the output changed. For reason codes use SHAP or gradient-based attribution.</dd></div>
+    </dl>
+  </details>
+</section>
+
+<!-- ================= TRANSFORMER ================= -->
+<section class="sec" id="transformer">
+  <div class="sec-head">
+    <p class="eyebrow">Transformer</p>
+    <h2>Attention to mix, MLP to think, repeat</h2>
+    <p class="hook">One block = <b>attention</b> (tokens share information) + <b>MLP</b> (each token processes it), each wrapped in add-and-normalise. Stack the block N times.</p>
+  </div>
+  <div class="lab">
+    <p class="fig-note">Tap a stage.</p>
+    <div class="pipe" id="tf-pipe">
+      <button class="btn stage" data-s="0">Tokens</button><span class="arrow">→</span>
+      <button class="btn stage" data-s="1">Embedding + position</button><span class="arrow">→</span>
+      <div class="block"><span class="block-l">Transformer block · repeated N times</span>
+        <button class="btn stage" data-s="2">Self-attention</button><span class="arrow">→</span>
+        <button class="btn stage" data-s="3">Add &amp; Norm</button><span class="arrow">→</span>
+        <button class="btn stage" data-s="4">MLP</button><span class="arrow">→</span>
+        <button class="btn stage" data-s="3">Add &amp; Norm</button>
+      </div><span class="arrow">→</span>
+      <button class="btn stage" data-s="5">Output head</button>
+    </div>
+    <div class="detail" aria-live="polite"><b id="tf-t"></b><span id="tf-d"></span><span class="fig-note" id="tf-s"></span></div>
+    <div class="two" style="border-top:1px solid var(--line);padding-top:16px">
+      <div class="col">
+        <div class="row" role="group" aria-label="Model family" id="ty-btns">
+          <button class="btn" data-ty="0">Encoder · BERT</button>
+          <button class="btn" data-ty="1">Decoder · GPT</button>
+          <button class="btn" data-ty="2">Encoder–decoder · T5</button>
+        </div>
+        <dl class="kv">
+          <dt>Sees</dt><dd id="ty-0"></dd>
+          <dt>Pretraining</dt><dd id="ty-1"></dd>
+          <dt>Good for</dt><dd id="ty-2"></dd>
+          <dt>In credit</dt><dd id="ty-3"></dd>
+        </dl>
+      </div>
+      <div class="col">
+        <p class="eyebrow">Output head: “The borrower will …”</p>
+        <div class="ms" id="sm-bars"></div>
+        <div class="ctl"><label for="sm-t">Temperature</label><input type="range" id="sm-t" min="0.2" max="2" step="0.1" value="1"><output id="sm-t-o" for="sm-t"></output></div>
+        <div class="ctl"><label for="sm-k">Top-k</label><input type="range" id="sm-k" min="1" max="6" step="1" value="6"><output id="sm-k-o" for="sm-k"></output></div>
+        <p class="verdict" id="sm-verdict" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>Positional encoding</h3><p>Attention ignores order. A position signal is added to each embedding so “missed payment” ≠ “payment missed”.</p></div>
+    <div class="card"><h3>Residual + LayerNorm</h3><p>Add the input back, then normalise. Gradients survive deep stacks and training stays stable.</p></div>
+    <div class="card"><h3>Pretrain → fine-tune</h3><p>Learn general patterns from huge unlabelled data. Then adapt with a small labelled set.</p></div>
+    <div class="card"><h3>Ways to adapt</h3><p>Full fine-tune. <b>LoRA</b>: train small low-rank add-ons, freeze the rest. Or freeze everything and use the embeddings.</p></div>
+    <div class="card"><h3>Foundation model</h3><p>One large pretrained model reused across many tasks, instead of one model per task.</p></div>
+  </div>
+  <h3 style="margin-top:6px">Foundation models in credit risk</h3>
+  <div class="cards">
+    <div class="card"><h3>Input</h3><p>A customer is a sequence of events. Each transaction or bureau update becomes a token: amount bucket, merchant type, time gap.</p></div>
+    <div class="card"><h3>Pretraining</h3><p>Self-supervised on unlabelled histories: predict a masked event, or the next event. No default labels needed.</p></div>
+    <div class="card"><h3>Use</h3><p>Take the customer embedding and feed it to LightGBM with the usual features. Or fine-tune a PD head on top.</p></div>
+    <div class="card"><h3>Why it can win</h3><p>Learns behaviour patterns hand-built features miss. One model serves PD, fraud, collections, limits.</p></div>
+    <div class="card"><h3>What to flag</h3><p>Explainability for regulators, out-of-time validation, time leakage, drift (PSI on embeddings), fairness, compute cost.</p></div>
+  </div>
+  <details class="deep">
+    <summary><div>Go deeper <span>· 6 follow-ups on transformers</span></div></summary>
+    <dl class="qa">
+      <div><dt>Where do the parameters sit?</dt><dd>Per layer, attention has about <code>4d²</code> (Q, K, V and output matrices). The MLP has about <code>8d²</code> (hidden size 4d). So roughly two-thirds of a layer is the MLP.</dd></div>
+      <div><dt>Kinds of positional encoding?</dt><dd>Sinusoidal (fixed), learned absolute, and relative or rotary (RoPE), which most current LLMs use because it handles longer sequences better.</dd></div>
+      <div><dt>LayerNorm or BatchNorm, and where?</dt><dd>LayerNorm: it normalises each token across its own features, so it does not depend on batch size or sequence length. Modern models put it before each sub-layer (pre-norm), which trains more stably than the original post-norm.</dd></div>
+      <div><dt>LoRA, with numbers?</dt><dd>Freeze W. Learn <code>ΔW = B·A</code> with rank r far below d. Parameters: <code>2·d·r</code> in place of <code>d²</code>. For d = 1024 and r = 8 that is about 16 thousand against 1 million per matrix.</dd></div>
+      <div><dt>How do numbers and transactions become tokens?</dt><dd>Bin numeric values into quantile buckets and give each bucket an id, or pass the number through a small linear layer. One event = several fields, either combined into one token or embedded and summed.</dd></div>
+      <div><dt>How is a GPT trained and run?</dt><dd>Training: feed the true sequence, predict every next token at once, cross-entropy loss, AdamW with warm-up. Inference: generate one token at a time and cache keys and values so past tokens are not recomputed.</dd></div>
+    </dl>
+  </details>
+  <details class="deep">
+    <summary><div>Go deeper <span>· 5 follow-ups on foundation models in credit risk</span></div></summary>
+    <dl class="qa">
+      <div><dt>How do you get one vector per customer?</dt><dd>Encoder: the [CLS] token or the mean of all token vectors. Decoder: the hidden state of the last token.</dd></div>
+      <div><dt>How do you prove it adds value?</dt><dd>Out-of-time test. Baseline: LightGBM on hand-built features. Challenger: same model plus embeddings. Report Gini uplift overall and by segment (thin-file customers), plus calibration and stability.</dd></div>
+      <div><dt>Where can leakage hide?</dt><dd>Pretraining data that runs past the scoring date. Sequences that include events after the observation point. The same customer in train and test. Split by time and by customer.</dd></div>
+      <div><dt>The regulator asks why an applicant was declined.</dt><dd>Embeddings are opaque. Options: SHAP grouped per embedding, a simpler surrogate model, distilling the signal into named features, or using the model as a challenger while a scorecard decides.</dd></div>
+      <div><dt>Do deep models beat LightGBM on tabular data?</dt><dd>Usually not on plain tabular features: boosted trees still match or beat them. Sequence models earn their place when raw event histories carry signal that aggregates lose.</dd></div>
+    </dl>
+  </details>
+</section>
+
+<!-- ================= FAMILY ================= -->
+<section class="sec" id="family">
+  <div class="sec-head">
+    <p class="eyebrow">The rest of the family</p>
+    <h2>Underfit, overfit, and eight models in one line each</h2>
+    <p class="hook">Every algorithm sits somewhere on one dial: <b>too simple</b> (high bias) to <b>too flexible</b> (high variance).</p>
+  </div>
+  <div class="lab">
+    <div class="two">
+      <div class="col">
+        <svg id="bv" viewBox="0 0 440 190" role="img" aria-label="Training and validation error against model complexity"></svg>
+        <div class="legend"><span><i style="background:var(--accent)"></i>training error</span><span><i style="background:var(--alt)"></i>validation error</span></div>
+        <div class="ctl"><label for="bv-c">Model complexity</label><input type="range" id="bv-c" min="1" max="10" step="0.5" value="2"><output id="bv-c-o" for="bv-c"></output></div>
+      </div>
+      <div class="col">
+        <p class="verdict" id="bv-verdict" aria-live="polite"></p>
+        <p class="fig-note">Curves show the typical shape, not a fitted model. Complexity means tree depth, number of leaves, number of trees, or fewer regularisation penalties.</p>
+      </div>
+    </div>
+  </div>
+  <h3>Classic</h3>
+  <div class="cards">
+    <div class="card"><svg class="glyph" viewBox="0 0 72 48" aria-hidden="true"><circle class="g-l" cx="36" cy="24" r="16"/><circle class="g-b" cx="36" cy="24" r="4"/><circle class="g-a" cx="28" cy="15" r="3"/><circle class="g-a" cx="46" cy="30" r="3"/><circle class="g-a" cx="29" cy="34" r="3"/><circle class="c-neg" cx="63" cy="9" r="3"/><circle class="c-neg" cx="8" cy="41" r="3"/></svg><h3>k-nearest neighbours</h3><p>Copy the answer of the k closest points. No training. Needs scaled features; slow on big data.</p></div>
+    <div class="card"><svg class="glyph" viewBox="0 0 72 48" aria-hidden="true"><path class="g-l" stroke-dasharray="3 3" d="M2 36L48 2M24 46L70 12"/><path class="g-s" d="M12 42L60 6"/><circle class="g-a" cx="14" cy="12" r="3"/><circle class="g-a" cx="27" cy="6" r="3"/><circle class="c-neg" cx="50" cy="40" r="3"/><circle class="c-neg" cx="62" cy="31" r="3"/></svg><h3>SVM</h3><p>Find the boundary with the widest margin. Kernels bend it for non-linear data.</p></div>
+    <div class="card"><svg class="glyph" viewBox="0 0 72 48" aria-hidden="true"><path class="g-s" d="M4 44C18 44 18 8 28 8S38 44 52 44"/><path class="g-l" d="M20 44C34 44 34 8 44 8S54 44 68 44"/></svg><h3>Naive Bayes</h3><p>Bayes rule, assuming features are independent. Fast, strong baseline for text.</p></div>
+    <div class="card"><svg class="glyph" viewBox="0 0 72 48" aria-hidden="true"><circle class="g-a" cx="12" cy="14" r="3"/><circle class="g-a" cx="24" cy="10" r="3"/><circle class="g-a" cx="16" cy="26" r="3"/><path class="g-s" d="M14 13L22 21M22 13L14 21"/><circle class="g-b" cx="48" cy="32" r="3"/><circle class="g-b" cx="62" cy="28" r="3"/><circle class="g-b" cx="56" cy="42" r="3"/><path class="g-l" d="M51 30L59 38M59 30L51 38"/></svg><h3>K-means</h3><p>Assign points to the nearest centre, move centres to the mean, repeat. You choose k.</p></div>
+    <div class="card"><svg class="glyph" viewBox="0 0 72 48" aria-hidden="true"><ellipse class="g-l" cx="36" cy="24" rx="28" ry="9" transform="rotate(-25 36 24)"/><path class="g-s" d="M10 36L62 12"/><path class="g-l" d="M32 15L40 33"/></svg><h3>PCA</h3><p>Rotate to the directions with most variance, keep the top few. Compression and de-correlation.</p></div>
+  </div>
+  <h3>Neural</h3>
+  <div class="cards">
+    <div class="card"><svg class="glyph" viewBox="0 0 72 48" aria-hidden="true"><path class="g-l" d="M10 10L36 8L62 16M10 24L36 20L62 32M10 38L36 32L62 16M10 10L36 32M10 38L36 42L62 32M10 24L36 8"/><circle class="g-a" cx="10" cy="10" r="4"/><circle class="g-a" cx="10" cy="24" r="4"/><circle class="g-a" cx="10" cy="38" r="4"/><circle class="g-b" cx="36" cy="8" r="4"/><circle class="g-b" cx="36" cy="20" r="4"/><circle class="g-b" cx="36" cy="32" r="4"/><circle class="g-b" cx="36" cy="42" r="4"/><circle class="g-a" cx="62" cy="16" r="4"/><circle class="g-a" cx="62" cy="32" r="4"/></svg><h3>MLP + backprop</h3><p>Layers of weighted sums and non-linearities. Backprop sends the error backwards with the chain rule; gradient descent updates.</p></div>
+    <div class="card"><svg class="glyph" viewBox="0 0 72 48" aria-hidden="true"><path class="g-l" d="M8 4H64V44H8ZM22 4V44M36 4V44M50 4V44M8 17H64M8 31H64"/><rect class="g-a" opacity=".6" x="22" y="17" width="28" height="27"/></svg><h3>CNN</h3><p>Slide small filters over a grid. Shared weights find the same pattern anywhere. Images.</p></div>
+    <div class="card"><svg class="glyph" viewBox="0 0 72 48" aria-hidden="true"><rect class="g-l" x="24" y="18" width="24" height="16" rx="3"/><path class="g-s" d="M48 24C66 24 66 6 36 6S6 24 24 24"/><path class="g-l" d="M4 42H68"/></svg><h3>RNN · LSTM</h3><p>Read a sequence one step at a time, carrying a memory. LSTM gates decide what to keep. Replaced by transformers for long sequences.</p></div>
+  </div>
+  <h3>Which model when, for a PD model</h3>
+  <div class="tbl"><table>
+    <tr><th>Model</th><th>Strength</th><th>Weakness</th><th>Use when</th></tr>
+    <tr><td>Logistic scorecard</td><td>Transparent, stable, easy reason codes</td><td>Misses interactions; manual binning work</td><td>Regulated decisions, small data, benchmark</td></tr>
+    <tr><td>LightGBM</td><td>Strongest on tabular features; handles missing values and non-linearity</td><td>Needs SHAP and monotone constraints to explain; can overfit</td><td>Rich tabular features; main or challenger model</td></tr>
+    <tr><td>Transformer</td><td>Learns from raw event sequences; reusable embeddings</td><td>Data and compute hungry; hardest to explain</td><td>Long transaction histories; many downstream tasks</td></tr>
+  </table></div>
+  <details class="deep">
+    <summary><div>Go deeper <span>· 5 follow-ups on fundamentals</span></div></summary>
+    <dl class="qa">
+      <div><dt>State the bias–variance decomposition.</dt><dd><code>Expected error = bias² + variance + irreducible noise</code>. Bias: wrong on average. Variance: changes a lot with the training sample.</dd></div>
+      <div><dt>Why does L1 give exact zeros and L2 does not?</dt><dd>The L1 penalty region is a diamond with corners on the axes, and the loss contours usually touch a corner. L2 is a circle, so weights shrink but rarely hit zero.</dd></div>
+      <div><dt>How do you cross-validate a credit model?</dt><dd>Not with random k-fold alone. Split by time (train on older vintages, test on newer) and keep each customer in one fold. Report an out-of-time result.</dd></div>
+      <div><dt>What are vanishing gradients, and the fixes?</dt><dd>Gradients shrink as they pass back through many layers, so early layers stop learning. Fixes: ReLU, residual connections, normalisation, and gates (LSTM).</dd></div>
+      <div><dt>Dropout, Adam, batch size in one line each?</dt><dd>Dropout: randomly zero units during training, a cheap ensemble. Adam: per-parameter step sizes from running gradient averages. Larger batch: smoother gradient, often needs a higher learning rate.</dd></div>
+    </dl>
+  </details>
+</section>
+
+<!-- ================= PD LIFECYCLE ================= -->
+<section class="sec" id="pd">
+  <div class="sec-head">
+    <p class="eyebrow">Credit risk · building a PD model</p>
+    <h2>Eight steps from “what is default?” to monitoring</h2>
+    <p class="hook">Most credit interviews walk this path. Tap each step for what to do and what goes wrong.</p>
+  </div>
+  <div class="lab">
+    <div class="pipe" id="pd-pipe">
+      <button class="btn stage" data-s="0">1 · Define default</button><span class="arrow">→</span>
+      <button class="btn stage" data-s="1">2 · Sample</button><span class="arrow">→</span>
+      <button class="btn stage" data-s="2">3 · Features</button><span class="arrow">→</span>
+      <button class="btn stage" data-s="3">4 · Select</button><span class="arrow">→</span>
+      <button class="btn stage" data-s="4">5 · Model</button><span class="arrow">→</span>
+      <button class="btn stage" data-s="5">6 · Calibrate</button><span class="arrow">→</span>
+      <button class="btn stage" data-s="6">7 · Validate</button><span class="arrow">→</span>
+      <button class="btn stage" data-s="7">8 · Monitor</button>
+    </div>
+    <div class="detail" aria-live="polite"><b id="pd-t"></b><span id="pd-d"></span><span class="fig-note" id="pd-s"></span></div>
+  </div>
+  <details class="deep">
+    <summary><div>Go deeper <span>· 6 follow-ups on PD modelling</span></div></summary>
+    <dl class="qa">
+      <div><dt>Point-in-time versus through-the-cycle PD?</dt><dd>Point-in-time moves with the economy: used for IFRS 9 provisions. Through-the-cycle is the long-run average: used for Basel capital.</dd></div>
+      <div><dt>The IFRS 9 stages?</dt><dd>Stage 1: performing, 12-month expected loss. Stage 2: significant increase in credit risk, lifetime expected loss. Stage 3: defaulted. <code>ECL = PD × LGD × EAD</code>, discounted, over forward-looking scenarios.</dd></div>
+      <div><dt>What is reject inference?</dt><dd>You only see outcomes for applicants you approved, so the sample is biased toward good customers. Methods: parcelling, fuzzy augmentation, or using bureau performance on other lenders' loans.</dd></div>
+      <div><dt>Why out-of-time and not a random split?</dt><dd>The population and the economy drift. A random split mixes periods, leaks time and overstates performance. Out-of-time shows what happens after deployment.</dd></div>
+      <div><dt>What Gini is good?</dt><dd>Rough guide: application scorecards about 0.4–0.6, behavioural models about 0.6–0.8 because past behaviour is a stronger signal. A very high value is a reason to look for leakage.</dd></div>
+      <div><dt>How do you check calibration by grade?</dt><dd>Compare predicted PD with the observed default rate per rating grade. Binomial test per grade, Hosmer–Lemeshow across grades. Default rates must rise grade by grade (rank ordering).</dd></div>
+    </dl>
+  </details>
+</section>
+
+<div class="part" id="metrics">
+  <p class="eyebrow">Part 2</p>
+  <h2>Metrics</h2>
+  <p class="hook">How to tell whether the model is any good.</p>
+</div>
+
+<!-- ================= CLASSIFY ================= -->
+<section class="sec" id="classify">
+  <div class="sec-head">
+    <p class="eyebrow">Predict a class</p>
+    <h2>One line splits everything into four boxes</h2>
+    <p class="hook"><b>Precision</b> reads the <b>Predicted</b> column. <b>Recall</b> reads the <b>Real</b> row. Move the line and you trade one for the other.</p>
+  </div>
+  <div class="lab">
+    <div class="row" role="group" aria-label="Presets">
+      <span class="eyebrow">Try</span>
+      <button class="btn" data-preset="50,1.6,0.5">Balanced data</button>
+      <button class="btn" data-preset="1,1.6,0.75">Fraud: 1% positive</button>
+      <button class="btn" data-preset="30,0,0.5">Model is guessing</button>
+      <button class="btn" data-preset="20,2.6,0.5">Strong model</button>
+    </div>
+    <div class="two">
+      <div class="col">
+        <div class="sides"><span>◀ left of line: model says NO</span><span>model says YES ▶</span></div>
+        <svg id="dens" viewBox="0 0 440 190" role="img" aria-label="Score distributions of the two classes with a movable threshold line">
+          <path class="r-tn" id="p-tn"/><path class="r-fp" id="p-fp"/><path class="r-fn" id="p-fn"/><path class="r-tp" id="p-tp"/>
+          <path class="o-neg" id="o-neg"/><path class="o-pos" id="o-pos"/>
+          <path class="axis" d="M10 160H430"/>
+          <text class="t" x="10" y="178">0</text><text class="t" x="220" y="178" text-anchor="middle">model score</text><text class="t" x="430" y="178" text-anchor="end">1</text>
+          <path class="thr" id="thr"/><circle class="thr-h" id="thr-h" r="7" cy="14"/>
+        </svg>
+        <div class="legend">
+          <span><i style="background:var(--pos)"></i>caught (TP)</span>
+          <span><i style="background:color-mix(in srgb,var(--pos) 25%,var(--surface))"></i>missed (FN)</span>
+          <span><i style="background:var(--neg)"></i>false alarm (FP)</span>
+          <span><i style="background:color-mix(in srgb,var(--neg) 22%,var(--surface))"></i>correctly ignored (TN)</span>
+        </div>
+        <div class="ctl"><label for="c-t">Threshold</label><input type="range" id="c-t" min="0.02" max="0.98" step="0.01" value="0.5"><output id="c-t-o" for="c-t"></output></div>
+        <div class="ctl"><label for="c-pi">Positives share</label><input type="range" id="c-pi" min="1" max="50" step="1" value="50"><output id="c-pi-o" for="c-pi"></output></div>
+        <div class="ctl"><label for="c-d">Model skill</label><input type="range" id="c-d" min="0" max="3" step="0.1" value="1.6"><output id="c-d-o" for="c-d"></output></div>
+        <p class="verdict" id="c-verdict" aria-live="polite"></p>
+      </div>
+      <div class="col">
+        <div class="cm" id="cm" aria-label="Confusion matrix for 1,000 examples">
+          <div></div><div class="cm-h">Predicted yes</div><div class="cm-h">Predicted no</div>
+          <div class="cm-h">Real<br>yes</div>
+          <div class="cell" data-c="tp"><span class="num" id="n-tp"></span><small>TP · caught</small></div>
+          <div class="cell" data-c="fn"><span class="num" id="n-fn"></span><small>FN · missed</small></div>
+          <div class="cm-h">Real<br>no</div>
+          <div class="cell" data-c="fp"><span class="num" id="n-fp"></span><small>FP · false alarm</small></div>
+          <div class="cell" data-c="tn"><span class="num" id="n-tn"></span><small>TN · ignored</small></div>
+        </div>
+        <p class="fig-note">Tap a metric to light up the boxes it uses.</p>
+        <div class="ms" id="c-ms">
+          <button class="m" data-m="acc" data-cells="tp tn fp fn" aria-pressed="false"><span class="m-name">Accuracy</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">All correct ÷ everything. <code>(TP+TN)/all</code></span></button>
+          <button class="m" data-m="prec" data-cells="tp fp" aria-pressed="false"><span class="m-name">Precision</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Of what I flagged, how much was right? <code>TP/(TP+FP)</code></span></button>
+          <button class="m" data-m="rec" data-cells="tp fn" aria-pressed="false"><span class="m-name">Recall <span style="font-weight:500;color:var(--muted)">(sensitivity, TPR)</span></span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Of the real positives, how many did I catch? <code>TP/(TP+FN)</code></span></button>
+          <button class="m" data-m="f1" data-cells="tp fp fn" aria-pressed="false"><span class="m-name">F1</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Harmonic mean of the two. Low if either is low. <code>2PR/(P+R)</code></span></button>
+          <button class="m" data-m="spec" data-cells="tn fp" aria-pressed="false"><span class="m-name">Specificity <span style="font-weight:500;color:var(--muted)">(TNR)</span></span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Of the real negatives, how many did I leave alone? <code>TN/(TN+FP)</code></span></button>
+        </div>
+      </div>
+    </div>
+    <div class="curves">
+      <figure>
+        <svg id="roc" viewBox="0 0 190 180" role="img" aria-label="ROC curve"></svg>
+        <figcaption><b>ROC-AUC <span class="num" id="v-roc"></span></b> · Gini <span class="num" id="v-gini"></span> · KS <span class="num" id="v-ks"></span><br><span class="fig-note">Every threshold at once. TPR against FPR. Diagonal = coin flip.</span></figcaption>
+      </figure>
+      <figure>
+        <svg id="pr" viewBox="0 0 190 180" role="img" aria-label="Precision-recall curve"></svg>
+        <figcaption><b>PR-AUC <span class="num" id="v-pr"></span></b><br><span class="fig-note">Precision against recall. Dashed line = random model.</span></figcaption>
+      </figure>
+      <figure>
+        <svg id="ll" viewBox="0 0 190 180" role="img" aria-label="Log loss penalty curve"></svg>
+        <figcaption><b>Log loss</b><br><span class="fig-note">Penalty for the probability you gave the true class. Confident and wrong costs the most.</span></figcaption>
+      </figure>
+    </div>
+    <p class="fig-note"><b style="color:var(--ink)">Try this:</b> drag “Positives share” down to 1%. ROC-AUC stays the same. PR-AUC drops. That is why rare-event problems use PR-AUC.</p>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>ROC-AUC</h3><p>Chance a random positive scores above a random negative. <b>0.5 = coin, 1.0 = perfect.</b> Threshold-free.</p></div>
+    <div class="card"><h3>PR-AUC</h3><p>Use when positives are rare. Ignores the huge pile of easy negatives.</p></div>
+    <div class="card"><h3>Macro · Micro · Weighted</h3><p>Multi-class averaging. <b>Macro</b>: every class equal. <b>Micro</b>: every sample equal. <b>Weighted</b>: by class size.</p></div>
+    <div class="card"><h3>MCC</h3><p>One number from all four boxes, −1 to +1. Stays honest on imbalanced data.</p></div>
+    <div class="card"><h3>Calibration · Brier</h3><p>When 0.8 should mean “right 80% of the time”. Needed when the probability itself is used.</p></div>
+  </div>
+  <h3>Credit-risk specials</h3>
+  <div class="cards">
+    <div class="card"><h3>Gini</h3><p><code>2 × AUC − 1</code>. Same information as AUC, on a 0–1 scale. The number credit teams quote.</p></div>
+    <div class="card"><h3>KS</h3><p>Biggest gap between the cumulative bad and good curves. Equals <code>max(TPR − FPR)</code>.</p></div>
+    <div class="card"><h3>PSI</h3><p>Has the population shifted since training? <code>Σ (a − e)·ln(a/e)</code> over score bins. Under 0.1 stable, over 0.25 act.</p></div>
+    <div class="card"><h3>WoE · IV</h3><p>WoE per bin = <code>ln(%good / %bad)</code>. IV sums it up per feature. 0.1–0.3 medium, above 0.5 suspicious (leakage).</p></div>
+    <div class="card"><h3>Expected loss</h3><p><code>PD × LGD × EAD</code>. Chance of default × share lost × amount exposed.</p></div>
+  </div>
+  <details class="deep">
+    <summary><div>Go deeper <span>· 6 follow-ups on classification metrics</span></div></summary>
+    <dl class="qa">
+      <div><dt>Why is AUC not enough?</dt><dd>It measures ranking only. Two models with the same AUC can give very different probabilities. It says nothing about calibration or about the cost of errors at your threshold.</dd></div>
+      <div><dt>How do you choose the threshold?</dt><dd>From costs, not from 0.5. Approve when expected loss <code>PD × LGD × EAD</code> is below the expected margin. Or fix an approval rate or a bad rate and read the cut-off from the curve.</dd></div>
+      <div><dt>How do you calibrate?</dt><dd>Platt scaling: fit a sigmoid on the scores (few parameters, small data). Isotonic regression: a free monotone fit (needs more data). Check with a reliability plot and the Brier score.</dd></div>
+      <div><dt>How do you handle 1% defaults?</dt><dd>Class weights, under-sampling goods, or just moving the threshold. SMOTE only inside training folds. Never resample the test set, and recalibrate afterwards because resampling distorts probabilities.</dd></div>
+      <div><dt>What is F-beta?</dt><dd><code>(1+β²)·P·R / (β²·P + R)</code>. β above 1 favours recall, below 1 favours precision. F2 for screening, F0.5 for spam.</dd></div>
+      <div><dt>What is a decile (gains) table?</dt><dd>Sort by score, cut into 10 equal groups, show the bad rate in each. Bad rate must fall steadily from worst decile to best. “Top decile captures 40% of bads” is the lift statement.</dd></div>
+    </dl>
+  </details>
+</section>
+
+<!-- ================= REGRESS ================= -->
+<section class="sec" id="regress">
+  <div class="sec-head">
+    <p class="eyebrow">Predict a number</p>
+    <h2>Sticks versus squares</h2>
+    <p class="hook"><b>MAE</b> adds up the sticks. <b>RMSE</b> adds up the squares, so one big miss shouts over everything else.</p>
+  </div>
+  <div class="lab">
+    <div class="two">
+      <div class="col">
+        <svg id="reg" viewBox="0 0 340 340" role="img" aria-label="Scatter plot with prediction line, error sticks and squared-error squares"></svg>
+        <p class="fig-note">Line = prediction. Sticks = errors. Shaded squares = squared errors.</p>
+        <div class="ctl"><label for="r-o">Outlier size</label><input type="range" id="r-o" min="0" max="5" step="0.1" value="0"><output id="r-o-o" for="r-o"></output></div>
+      </div>
+      <div class="col">
+        <div class="ms">
+          <div class="m" data-m="mae"><span class="m-name">MAE</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Average stick length. Same units as the target. Robust to outliers.</span></div>
+          <div class="m" data-m="rmse"><span class="m-name">RMSE</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Root of the average square. Same units. Punishes big misses.</span></div>
+          <div class="m" data-m="r2"><span class="m-name">R²</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Share of variance explained. 1 = perfect, 0 = no better than predicting the mean.</span></div>
+          <div class="m" data-m="mape"><span class="m-name">MAPE</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Average % error. Easy to explain. Blows up when actuals are near zero.</span></div>
+        </div>
+        <p class="verdict" id="r-verdict" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>MSE</h3><p>RMSE before the root. Smooth, so it is the usual training loss. Units are squared.</p></div>
+    <div class="card"><h3>Adjusted R²</h3><p>R² never drops when you add features. Adjusted R² charges a fee per feature.</p></div>
+    <div class="card"><h3>Huber loss</h3><p>Squares for small errors, sticks for big ones. Middle ground.</p></div>
+    <div class="card"><h3>RMSLE</h3><p>RMSE on logs. For targets spanning orders of magnitude, like prices or counts.</p></div>
+  </div>
+  <details class="deep">
+    <summary><div>Go deeper <span>· 4 follow-ups on regression metrics</span></div></summary>
+    <dl class="qa">
+      <div><dt>What does each loss make the model predict?</dt><dd>Squared error → the mean. Absolute error → the median. Quantile (pinball) loss → a chosen quantile.</dd></div>
+      <div><dt>Can R² be negative?</dt><dd>Yes, on test data. It means the model is worse than always predicting the mean.</dd></div>
+      <div><dt>What do you look for in residuals?</dt><dd>Plot residuals against predictions. A funnel = variance grows with the target (try a log target). A curve = a missing non-linear term.</dd></div>
+      <div><dt>How is LGD modelled?</dt><dd>It is a regression with a target between 0 and 1, often piled up at 0 and 1. Common: a two-stage model (cure or not, then loss given no cure) or beta regression.</dd></div>
+    </dl>
+  </details>
+</section>
+
+<!-- ================= RANK ================= -->
+<section class="sec" id="rank">
+  <div class="sec-head">
+    <p class="eyebrow">Order a list</p>
+    <h2>Top slots weigh more</h2>
+    <p class="hook">Search and recommenders. A hit at rank 1 is worth more than a hit at rank 8. <b>NDCG</b> is that idea as a number.</p>
+  </div>
+  <div class="lab">
+    <div class="two">
+      <div class="col">
+        <p class="fig-note">Tap a result to mark it relevant. Bars show how much each slot counts in NDCG.</p>
+        <div class="rank" id="rk"></div>
+        <div class="ctl"><label for="k-k">Cut-off k</label><input type="range" id="k-k" min="1" max="8" step="1" value="5"><output id="k-k-o" for="k-k"></output></div>
+      </div>
+      <div class="col">
+        <div class="ms">
+          <div class="m" data-m="pk"><span class="m-name">Precision@k</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Share of the top k that is relevant.</span></div>
+          <div class="m" data-m="rk"><span class="m-name">Recall@k</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Share of all relevant items that made the top k.</span></div>
+          <div class="m" data-m="rr"><span class="m-name">Reciprocal rank</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook"><code>1 / rank of first hit</code>. MRR is this averaged over queries.</span></div>
+          <div class="m" data-m="ap"><span class="m-name">Average precision</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Precision measured at each hit, then averaged. MAP averages it over queries.</span></div>
+          <div class="m" data-m="ndcg"><span class="m-name">NDCG@k</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Discounted gain ÷ the best possible ordering. Handles graded relevance.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CLUSTER ================= -->
+<section class="sec" id="cluster">
+  <div class="sec-head">
+    <p class="eyebrow">Group without labels</p>
+    <h2>Tight inside, far outside</h2>
+    <p class="hook"><b>Silhouette</b> asks each point: are you closer to your own group than to the next one? +1 is clean, 0 is overlapping, negative is misplaced.</p>
+  </div>
+  <div class="lab">
+    <div class="two">
+      <div class="col">
+        <svg id="clu" viewBox="0 0 340 220" role="img" aria-label="Two clusters of points"></svg>
+        <div class="ctl"><label for="s-d">Distance apart</label><input type="range" id="s-d" min="0" max="170" step="2" value="120"><output id="s-d-o" for="s-d"></output></div>
+        <div class="ctl"><label for="s-s">Spread</label><input type="range" id="s-s" min="8" max="26" step="1" value="14"><output id="s-s-o" for="s-s"></output></div>
+      </div>
+      <div class="col">
+        <p class="eyebrow">Silhouette score</p>
+        <p class="big" id="s-v"></p>
+        <div class="gauge" aria-hidden="true"><i id="s-g"></i></div>
+        <div class="gauge-l"><span>−1</span><span>0</span><span>+1</span></div>
+        <p class="verdict" id="s-verdict" aria-live="polite"></p>
+        <p class="fig-note">Per point: <code>(b − a) / max(a, b)</code>. a = mean distance to own cluster, b = mean distance to nearest other cluster.</p>
+      </div>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>Inertia + elbow</h3><p>Sum of squared distances to centroids. Always falls as k grows, so look for the bend.</p></div>
+    <div class="card"><h3>Davies–Bouldin</h3><p>Average similarity between each cluster and its closest neighbour. <b>Lower is better.</b></p></div>
+    <div class="card"><h3>ARI · NMI</h3><p>Only when you have true labels. Agreement between clusters and labels, corrected for chance.</p></div>
+  </div>
+</section>
+
+<!-- ================= TEXT ================= -->
+<section class="sec" id="text">
+  <div class="sec-head">
+    <p class="eyebrow">Generate text</p>
+    <h2>BLEU is precision. ROUGE is recall.</h2>
+    <p class="hook">Both count word overlap with a reference. <b>ROUGE has an R: Recall</b>, used for summaries. BLEU is the other one, used for translation.</p>
+  </div>
+  <div class="lab">
+    <div class="row" role="group" aria-label="Candidate outputs" id="tx-btns">
+      <span class="eyebrow">Model output</span>
+      <button class="btn" data-c="0">Too short</button>
+      <button class="btn" data-c="1">Rambling</button>
+      <button class="btn" data-c="2">Close</button>
+      <button class="btn" data-c="3">Same meaning, new words</button>
+    </div>
+    <div class="two">
+      <div class="col">
+        <div class="sent" id="tx-ref"></div>
+        <div class="sent" id="tx-cand"></div>
+        <p class="verdict" id="tx-verdict" aria-live="polite"></p>
+      </div>
+      <div class="col">
+        <div class="ms">
+          <div class="m" data-m="bleu"><span class="m-name">BLEU-1 style precision</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Matched words ÷ words the model wrote. Real BLEU uses 1–4-grams and a brevity penalty.</span></div>
+          <div class="m" data-m="rouge"><span class="m-name">ROUGE-1 recall</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Matched words ÷ words in the reference. ROUGE-L uses the longest common subsequence.</span></div>
+          <div class="m" data-m="tf1"><span class="m-name">Overlap F1</span><span class="m-val"></span><span class="m-bar"><i></i></span><span class="m-hook">Balance of both. Common for QA answers, next to exact match.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>Perplexity</h3><p><code>exp(avg −log p(next token))</code>. Lower = less surprised. Perplexity 10 ≈ choosing between 10 equally likely words.</p></div>
+    <div class="card"><h3>BERTScore</h3><p>Compares embeddings, not exact words. Catches paraphrases that overlap metrics miss.</p></div>
+    <div class="card"><h3>Human · LLM judge</h3><p>For open-ended output: faithfulness, relevance, helpfulness scored against a rubric.</p></div>
+  </div>
+  <details class="deep">
+    <summary><div>Go deeper <span>· 4 follow-ups on evaluating language models</span></div></summary>
+    <dl class="qa">
+      <div><dt>Perplexity and cross-entropy?</dt><dd><code>Perplexity = e^(cross-entropy)</code>. Cross-entropy 2.3 nats ≈ perplexity 10. Only comparable between models with the same tokeniser and test set.</dd></div>
+      <div><dt>Why is BLEU weak for LLM answers?</dt><dd>Many correct answers share few words with the reference. It rewards overlap, not correctness, and cannot see a fluent wrong answer.</dd></div>
+      <div><dt>How do you evaluate a RAG system?</dt><dd>Retrieval: recall@k and precision of the fetched passages. Answer: faithfulness (is every claim supported by the passages?) and relevance to the question.</dd></div>
+      <div><dt>How do you measure hallucination?</dt><dd>Check each claim against a source: human review on a sample, an LLM judge with a rubric, or an entailment model. Report the share of unsupported claims.</dd></div>
+    </dl>
+  </details>
+</section>
+
+<!-- ================= BOXES ================= -->
+<section class="sec" id="boxes">
+  <div class="sec-head">
+    <p class="eyebrow">Find objects</p>
+    <h2>Overlap ÷ total footprint</h2>
+    <p class="hook"><b>IoU</b> = shared area ÷ combined area. A detection counts as a hit when IoU clears a bar, usually 0.5.</p>
+  </div>
+  <div class="lab">
+    <div class="two">
+      <div class="col">
+        <svg id="iou" viewBox="0 0 340 230" role="img" aria-label="Ground truth box and predicted box with their overlap"></svg>
+        <div class="legend"><span><i style="background:var(--pos)"></i>ground truth</span><span><i style="background:var(--accent)"></i>prediction</span><span><i style="background:var(--alt)"></i>intersection</span></div>
+        <div class="ctl"><label for="i-o">Box is off by</label><input type="range" id="i-o" min="0" max="130" step="1" value="30"><output id="i-o-o" for="i-o"></output></div>
+      </div>
+      <div class="col">
+        <p class="eyebrow">IoU</p>
+        <p class="big" id="i-v"></p>
+        <div class="m" data-m="iou"><span class="m-bar"><i></i></span></div>
+        <p class="verdict" id="i-verdict" aria-live="polite"></p>
+        <div class="card"><h3>mAP</h3><p>Per class: area under the precision–recall curve of detections. Then average over classes. “mAP@0.5:0.95” also averages over IoU bars.</p></div>
+        <div class="card"><h3>Dice</h3><p>Segmentation cousin of IoU. <code>2·overlap / (A + B)</code>. Same as F1 on pixels.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= QUIZ ================= -->
+<section class="sec" id="quiz">
+  <div class="sec-head">
+    <p class="eyebrow">Self-test</p>
+    <h2>Metrics and algorithms, one question at a time</h2>
+    <p class="hook">Answer out loud first. Then reveal.</p>
+  </div>
+  <div class="lab quiz">
+    <div class="dots" id="q-dots" aria-hidden="true"></div>
+    <p class="eyebrow" id="q-count"></p>
+    <p class="q" id="q-q"></p>
+    <div class="a" id="q-a" hidden><b id="q-ans"></b><span id="q-why"></span></div>
+    <div class="row">
+      <button class="btn primary" id="q-reveal">Reveal answer</button>
+      <button class="btn" id="q-next">Next question</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ANSWER SCRIPT ================= -->
+<section class="sec" id="answer">
+  <div class="sec-head">
+    <p class="eyebrow">When they ask “how would you evaluate it?”</p>
+    <h2>Say it in this order</h2>
+  </div>
+  <ol class="steps">
+    <li><b>Which mistake costs more?</b>A miss (→ recall) or a false alarm (→ precision)?</li>
+    <li><b>Is the data imbalanced?</b>If yes, drop accuracy. Use PR-AUC, F1 or recall at a fixed precision.</li>
+    <li><b>Name the metric and the threshold.</b>One headline metric, one guardrail metric.</li>
+    <li><b>State the trade-off.</b>“Raising the threshold lifts precision and costs recall.”</li>
+  </ol>
+  <h3 style="margin-top:14px">Five traps interviewers set</h3>
+  <ul class="traps">
+    <li><span>“99% accuracy on fraud data”</span><span>Predicting “no fraud” for everyone also gets 99%. Ask for recall and precision.</span></li>
+    <li><span>“ROC-AUC is 0.95, ship it”</span><span>With rare positives ROC looks flattering. Check PR-AUC.</span></li>
+    <li><span>“R² went up after adding features”</span><span>It always does. Compare adjusted R² or a validation score.</span></li>
+    <li><span>“MAPE is huge”</span><span>Actuals near zero inflate it. Use MAE or a scaled error.</span></li>
+    <li><span>“We tuned the threshold on the test set”</span><span>That leaks. Tune on validation, report once on test.</span></li>
+  </ul>
+</section>
+
+<footer>Numbers in every lab are computed live from the picture next to them. Classification lab uses 1,000 simulated examples.</footer>
+</main>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var NS="http://www.w3.org/2000/svg";
+function f2(x){return isFinite(x)?x.toFixed(2):"—"}
+function pc(x){return isFinite(x)?Math.round(x*100)+"%":"—"}
+function setM(key,val,frac,txt){
+  var r=document.querySelector('[data-m="'+key+'"]'); if(!r)return;
+  var v=r.querySelector(".m-val"); if(v) v.textContent=txt!==undefined?txt:f2(val);
+  var b=r.querySelector(".m-bar i"); if(b) b.style.width=(isFinite(frac)?Math.max(0,Math.min(1,frac))*100:0)+"%";
+}
+function erf(x){var s=x<0?-1:1;x=Math.abs(x);var t=1/(1+0.3275911*x);
+  var y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y}
+function Phi(z){return 0.5*(1+erf(z/Math.SQRT2))}
+
+/* ---------- classification ---------- */
+var S=0.12,N=1000,PMAX=1/(S*Math.sqrt(2*Math.PI));
+function pdf(x,mu){var z=(x-mu)/S;return Math.exp(-0.5*z*z)*PMAX}
+function X(s){return 10+s*420} function Y(p){return 160-p/PMAX*130}
+function region(mu,a,b){
+  if(b-a<1e-4) return "";
+  var p="M"+X(a).toFixed(1)+",160";
+  for(var i=0;i<=40;i++){var s=a+(b-a)*i/40;p+="L"+X(s).toFixed(1)+","+Y(pdf(s,mu)).toFixed(1)}
+  return p+"L"+X(b).toFixed(1)+",160Z";
+}
+function outline(mu){var p="";for(var i=0;i<=80;i++){var s=i/80;p+=(i?"L":"M")+X(s).toFixed(1)+","+Y(pdf(s,mu)).toFixed(1)}return p}
+function plotFrame(svg,xl,yl){
+  svg.innerHTML='<path class="axis" d="M30 10V150H170"/>'+
+   '<text class="t" x="100" y="172" text-anchor="middle">'+xl+'</text>'+
+   '<text class="t" transform="translate(12 80) rotate(-90)" text-anchor="middle">'+yl+'</text>'+
+   '<text class="t" x="26" y="154" text-anchor="end">0</text><text class="t" x="26" y="16" text-anchor="end">1</text>'+
+   '<path class="dash"/><path class="curve"/><circle class="dot" r="5.5"/>';
+}
+function PX(v){return 30+v*140} function PY(v){return 150-v*140}
+plotFrame($("roc"),"false positive rate","true positive rate");
+plotFrame($("pr"),"recall","precision");
+(function(){ // log loss, static
+  var svg=$("ll"),d="",i,p;
+  for(i=0;i<=60;i++){p=0.03+0.97*i/60;var y=Math.min(-Math.log(p),3.5)/3.5;d+=(i?"L":"M")+PX(p).toFixed(1)+","+PY(y).toFixed(1)}
+  var pts=[[0.1,"2.30"],[0.5,"0.69"],[0.9,"0.11"]],h="";
+  pts.forEach(function(q){var yy=-Math.log(q[0])/3.5;
+    h+='<circle class="dot" r="4.5" cx="'+PX(q[0])+'" cy="'+PY(yy)+'"/><text class="t" x="'+(PX(q[0])+8)+'" y="'+(PY(yy)-6)+'">'+q[1]+'</text>'});
+  svg.innerHTML='<path class="axis" d="M30 10V150H170"/><path class="curve" d="'+d+'"/>'+h+
+    '<text class="t" x="100" y="172" text-anchor="middle">probability given to the true class</text>'+
+    '<text class="t" transform="translate(12 80) rotate(-90)" text-anchor="middle">penalty</text>'+
+    '<text class="t" x="30" y="164" text-anchor="middle">0</text><text class="t" x="170" y="164" text-anchor="middle">1</text>';
+})();
+function rates(t,mp,mn){return [1-Phi((t-mp)/S),1-Phi((t-mn)/S)]}
+function updC(){
+  var t=+$("c-t").value,pi=+$("c-pi").value/100,d=+$("c-d").value;
+  var mp=0.5+d*S/2,mn=0.5-d*S/2,P=Math.round(N*pi),Ng=N-P,r=rates(t,mp,mn);
+  var TP=Math.round(P*r[0]),FN=P-TP,FP=Math.round(Ng*r[1]),TN=Ng-FP;
+  var acc=(TP+TN)/N,prec=TP+FP?TP/(TP+FP):NaN,rec=P?TP/P:NaN,spec=Ng?TN/Ng:NaN;
+  var f1=(isFinite(prec)&&prec+rec>0)?2*prec*rec/(prec+rec):(TP+FP===0?NaN:0);
+  $("c-t-o").textContent=t.toFixed(2);$("c-pi-o").textContent=Math.round(pi*100)+"%";
+  $("c-d-o").textContent=d<0.3?"random":d<1.2?"weak":d<2.2?"good":"strong";
+  $("p-tn").setAttribute("d",region(mn,0,t));$("p-fp").setAttribute("d",region(mn,t,1));
+  $("p-fn").setAttribute("d",region(mp,0,t));$("p-tp").setAttribute("d",region(mp,t,1));
+  $("o-neg").setAttribute("d",outline(mn));$("o-pos").setAttribute("d",outline(mp));
+  $("thr").setAttribute("d","M"+X(t)+" 14V160");$("thr-h").setAttribute("cx",X(t));
+  $("n-tp").textContent=TP;$("n-fn").textContent=FN;$("n-fp").textContent=FP;$("n-tn").textContent=TN;
+  setM("acc",acc,acc,pc(acc));setM("prec",prec,prec,pc(prec));setM("rec",rec,rec,pc(rec));
+  setM("f1",f1,f1);setM("spec",spec,spec,pc(spec));
+  // curves
+  var roc="",pr="",ap=0,prevR=0,first=true,tt,q,pp,den,ks=0;
+  for(tt=1.3;tt>=-0.3001;tt-=0.01){
+    q=rates(tt,mp,mn);den=pi*q[0]+(1-pi)*q[1];pp=den>1e-9?pi*q[0]/den:1;
+    roc+=(first?"M":"L")+PX(q[1]).toFixed(1)+","+PY(q[0]).toFixed(1);
+    pr+=(first?"M":"L")+PX(q[0]).toFixed(1)+","+PY(pp).toFixed(1);
+    ap+=(q[0]-prevR)*pp;prevR=q[0];first=false;if(q[0]-q[1]>ks)ks=q[0]-q[1];
+  }
+  var R=$("roc"),Pr=$("pr");
+  R.querySelector(".curve").setAttribute("d",roc);R.querySelector(".dash").setAttribute("d","M30 150L170 10");
+  R.querySelector(".dot").setAttribute("cx",PX(r[1]));R.querySelector(".dot").setAttribute("cy",PY(r[0]));
+  Pr.querySelector(".curve").setAttribute("d",pr);Pr.querySelector(".dash").setAttribute("d","M30 "+PY(pi)+"H170");
+  den=pi*r[0]+(1-pi)*r[1];pp=den>1e-9?pi*r[0]/den:1;
+  Pr.querySelector(".dot").setAttribute("cx",PX(r[0]));Pr.querySelector(".dot").setAttribute("cy",PY(pp));
+  $("v-roc").textContent=f2(Phi(d/Math.SQRT2));$("v-pr").textContent=f2(ap);
+  $("v-gini").textContent=f2(2*Phi(d/Math.SQRT2)-1);$("v-ks").textContent=f2(ks);
+  var v;
+  if(d<0.3) v="The two humps sit on top of each other. The model is guessing, so ROC-AUC is about 0.5.";
+  else if(pi<=0.1&&acc>=0.9&&(!(rec>=0.5))) v="Accuracy "+pc(acc)+" looks great, yet only "+pc(rec)+" of real positives are caught. Accuracy lies on imbalanced data.";
+  else if(!isFinite(prec)) v="Nothing is flagged at this threshold, so precision is undefined and recall is 0.";
+  else if(prec>rec+0.15) v="High threshold: fewer false alarms (precision "+pc(prec)+"), more misses (recall "+pc(rec)+").";
+  else if(rec>prec+0.15) v="Low threshold: more caught (recall "+pc(rec)+"), more false alarms (precision "+pc(prec)+").";
+  else v="Precision and recall are close here, so F1 is near its best for this model.";
+  $("c-verdict").textContent=v;
+}
+["c-t","c-pi","c-d"].forEach(function(id){$(id).addEventListener("input",updC)});
+document.querySelectorAll("[data-preset]").forEach(function(b){b.addEventListener("click",function(){
+  var p=b.dataset.preset.split(",");$("c-pi").value=p[0];$("c-d").value=p[1];$("c-t").value=p[2];updC()})});
+(function(){var svg=$("dens"),down=false;
+  function mv(e){var r=svg.getBoundingClientRect(),s=((e.clientX-r.left)/r.width*440-10)/420;
+    $("c-t").value=Math.max(0.02,Math.min(0.98,s)).toFixed(2);updC()}
+  svg.addEventListener("pointerdown",function(e){down=true;try{svg.setPointerCapture(e.pointerId)}catch(_){ }mv(e)});
+  svg.addEventListener("pointermove",function(e){if(down)mv(e)});
+  ["pointerup","pointercancel"].forEach(function(n){svg.addEventListener(n,function(){down=false})});
+})();
+(function(){var sel=null,cells=document.querySelectorAll("#cm .cell"),rows=document.querySelectorAll("#c-ms .m");
+  function show(list){cells.forEach(function(c){c.classList.toggle("off",!!list&&list.indexOf(c.dataset.c)<0)})}
+  rows.forEach(function(r){var list=r.dataset.cells.split(" ");
+    r.addEventListener("pointerenter",function(){show(list)});
+    r.addEventListener("pointerleave",function(){show(sel?sel.dataset.cells.split(" "):null)});
+    r.addEventListener("click",function(){sel=sel===r?null:r;
+      rows.forEach(function(x){x.setAttribute("aria-pressed",x===sel?"true":"false")});
+      show(sel?list:null)});
+  });
+})();
+
+/* ---------- regression ---------- */
+var RX=[1,2,3,4,5,6,7,8,9,10],RN=[0.4,-0.6,0.3,-0.2,0.7,-0.5,0.2,-0.4,0.5,-0.3],U=23;
+function gx(x){return 20+x*U} function gy(y){return 320-y*U}
+function updR(){
+  var o=+$("r-o").value,ys=RX.map(function(x,i){return x+RN[i]+(i===6?o:0)});
+  var n=ys.length,sa=0,ss=0,sp=0,mean=0,st=0,h='<path class="axis" d="M20 21V320H319"/><path class="fit" d="M'+gx(0)+' '+gy(0)+'L'+gx(13)+' '+gy(13)+'"/>';
+  ys.forEach(function(y){mean+=y/n});
+  ys.forEach(function(y,i){var x=RX[i],r=y-x,a=Math.abs(r);sa+=a;ss+=r*r;sp+=a/Math.abs(y);st+=(y-mean)*(y-mean);
+    h+='<rect class="sq" x="'+gx(x)+'" y="'+gy(Math.max(y,x)).toFixed(1)+'" width="'+(a*U).toFixed(1)+'" height="'+(a*U).toFixed(1)+'"/>'+
+       '<path class="stick" d="M'+gx(x)+' '+gy(x)+'V'+gy(y).toFixed(1)+'"/>'});
+  ys.forEach(function(y,i){h+='<circle class="'+(i===6&&o>0?"pt-o":"pt")+'" r="'+(i===6&&o>0?6:4.5)+'" cx="'+gx(RX[i])+'" cy="'+gy(y).toFixed(1)+'"/>'});
+  $("reg").innerHTML=h;
+  var mae=sa/n,rmse=Math.sqrt(ss/n),r2=1-ss/st,mape=sp/n,ratio=rmse/mae;
+  setM("mae",mae,mae/2);setM("rmse",rmse,rmse/2);setM("r2",r2,r2);setM("mape",mape,mape/0.5,pc(mape));
+  $("r-o-o").textContent=o>0?"+"+o.toFixed(1):"none";
+  $("r-verdict").textContent=ratio<1.25?"RMSE ≈ MAE ("+ratio.toFixed(1)+"×). All errors are a similar size.":
+    "RMSE is "+ratio.toFixed(1)+"× MAE. One big miss is dominating. Report both and say why they differ.";
+}
+$("r-o").addEventListener("input",updR);
+
+/* ---------- ranking ---------- */
+var rel=[1,0,1,0,0,1,0,0];
+(function(){var h="";rel.forEach(function(_,i){var w=1/(Math.log(i+2)/Math.LN2);
+  h+='<div class="rk"><button type="button" data-i="'+i+'" aria-label="Result '+(i+1)+'">'+(i+1)+'</button><div class="wbox"><div class="w" style="height:'+Math.round(w*46)+'px"></div></div></div>'});
+  $("rk").innerHTML=h;
+  $("rk").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var i=+b.dataset.i;rel[i]=rel[i]?0:1;updK()});
+})();
+function updK(){
+  var k=+$("k-k").value,R=0,hits=0,i,h=0,s=0,dcg=0,idcg=0;
+  for(i=0;i<8;i++){R+=rel[i];if(i<k)hits+=rel[i]}
+  for(i=0;i<8;i++){if(rel[i]){h++;s+=h/(i+1)}}
+  for(i=0;i<k;i++){dcg+=rel[i]/(Math.log(i+2)/Math.LN2)}
+  for(i=0;i<Math.min(R,k);i++){idcg+=1/(Math.log(i+2)/Math.LN2)}
+  var first=rel.indexOf(1),pk=hits/k,rk=R?hits/R:NaN,rr=R?1/(first+1):NaN,ap=R?s/R:NaN,nd=idcg?dcg/idcg:NaN;
+  setM("pk",pk,pk);setM("rk",rk,rk);setM("rr",rr,rr);setM("ap",ap,ap);setM("ndcg",nd,nd);
+  $("k-k-o").textContent="top "+k;
+  document.querySelectorAll("#rk .rk").forEach(function(el,j){el.classList.toggle("dim",j>=k);
+    el.querySelector("button").setAttribute("aria-pressed",rel[j]?"true":"false")});
+}
+$("k-k").addEventListener("input",updK);
+
+/* ---------- clustering ---------- */
+var G=(function(){var a=20261124,out=[];
+  function rnd(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+  for(var i=0;i<60;i++){var u=Math.max(rnd(),1e-6),v=rnd(),m=Math.sqrt(-2*Math.log(u));out.push([m*Math.cos(6.2832*v),m*Math.sin(6.2832*v)])}
+  return out})();
+function updS(){
+  var sep=+$("s-d").value,sp=+$("s-s").value,P=G.map(function(g,i){var c=i<30?-1:1;return [170+c*sep/2+g[0]*sp,110+g[1]*sp*0.8,i<30?0:1]});
+  var tot=0,h="";
+  P.forEach(function(p,i){var a=0,b=0,na=0,nb=0;
+    P.forEach(function(q,j){if(i===j)return;var d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(q[2]===p[2]){a+=d;na++}else{b+=d;nb++}});
+    a/=na;b/=nb;tot+=(b-a)/Math.max(a,b);
+    h+='<circle class="'+(p[2]?"c-b":"c-a")+'" r="4.5" opacity="0.8" cx="'+Math.max(6,Math.min(334,p[0])).toFixed(1)+'" cy="'+Math.max(6,Math.min(214,p[1])).toFixed(1)+'"/>'});
+  var s=tot/P.length;$("clu").innerHTML=h;
+  $("s-v").textContent=(s>=0?"+":"−")+Math.abs(s).toFixed(2);$("s-g").style.left=((s+1)/2*100)+"%";
+  $("s-d-o").textContent=sep;$("s-s-o").textContent=sp;
+  $("s-verdict").textContent=s>0.5?"Clean, well-separated clusters.":s>0.25?"Some structure, but the groups touch.":"The groups overlap. These clusters are not meaningful.";
+}
+$("s-d").addEventListener("input",updS);$("s-s").addEventListener("input",updS);
+
+/* ---------- text overlap ---------- */
+var REF="the cat sat on the mat".split(" ");
+var CANDS=["the cat sat","the cat sat on the mat in the big warm house today","a cat is on the mat","the feline rested on the rug"];
+var TNOTE=["Every word it wrote is right, so precision is 100%. It left out half the reference, so recall is 50%. Real BLEU adds a brevity penalty for this.",
+ "It covered the whole reference, so recall is 100%. Half its words are padding, so precision drops.",
+ "Decent on both. This is where overlap metrics work well.",
+ "Same meaning, different words. Overlap metrics score it low. This is the case for BERTScore or a judge."];
+function count(a){var m={};a.forEach(function(w){m[w]=(m[w]||0)+1});return m}
+function marks(tokens,other){var left=count(other);return tokens.map(function(w){if(left[w]>0){left[w]--;return true}return false})}
+function renderSent(el,label,tokens,hit){el.innerHTML='<span class="who">'+label+'</span>'+tokens.map(function(w,i){return '<span class="tok'+(hit[i]?" hit":"")+'">'+w+'</span>'}).join("")}
+function updT(ix){
+  var c=CANDS[ix].split(" "),hc=marks(c,REF),hr=marks(REF,c),m=hc.filter(Boolean).length;
+  var p=m/c.length,r=m/REF.length,f=p+r?2*p*r/(p+r):0;
+  renderSent($("tx-ref"),"Reference",REF,hr);renderSent($("tx-cand"),"Model output",c,hc);
+  setM("bleu",p,p,m+"/"+c.length+" = "+pc(p));setM("rouge",r,r,m+"/"+REF.length+" = "+pc(r));setM("tf1",f,f);
+  $("tx-verdict").textContent=TNOTE[ix];
+  document.querySelectorAll("#tx-btns .btn").forEach(function(b){b.classList.toggle("on",+b.dataset.c===ix)});
+}
+document.querySelectorAll("#tx-btns .btn").forEach(function(b){b.addEventListener("click",function(){updT(+b.dataset.c)})});
+
+/* ---------- IoU ---------- */
+function updI(){
+  var o=+$("i-o").value,ax=70,ay=40,w=120,bx=ax+o,by=ay+o*0.4;
+  var iw=Math.max(0,w-o),ih=Math.max(0,w-o*0.4),inter=iw*ih,iou=inter/(2*w*w-inter);
+  $("iou").innerHTML=(inter>0?'<rect class="bx-i" x="'+bx+'" y="'+by+'" width="'+iw+'" height="'+ih+'"/>':"")+
+    '<rect class="bx-a" x="'+ax+'" y="'+ay+'" width="'+w+'" height="'+w+'" rx="3"/>'+
+    '<rect class="bx-b" x="'+bx+'" y="'+by+'" width="'+w+'" height="'+w+'" rx="3"/>';
+  $("i-v").textContent=iou.toFixed(2);setM("iou",iou,iou);$("i-o-o").textContent=o+" px";
+  $("i-verdict").textContent=iou>=0.75?"Tight box. Counts as a hit even at the strict 0.75 bar.":iou>=0.5?"Counts as a hit at the usual 0.5 bar.":"Below 0.5. This detection counts as a miss.";
+}
+$("i-o").addEventListener("input",updI);
+
+/* ---------- quiz ---------- */
+var QS=[
+ ["Fraud detection. 0.5% of transactions are fraud.","PR-AUC, or recall at a fixed precision","Accuracy and ROC-AUC both look good while missing most fraud."],
+ ["Cancer screening test. A missed case is the worst outcome.","Recall (sensitivity)","Accept more false alarms to miss fewer real cases. Follow-up tests catch the false alarms."],
+ ["Spam filter. A real email landing in spam is the costly error.","Precision","Only flag when sure. A little spam in the inbox is cheaper."],
+ ["House prices. A few mansions in the data.","MAE, or RMSLE","RMSE would be dominated by the mansions. Choose RMSE only if big misses truly cost more."],
+ ["Search results page. Users look at the top 5.","NDCG@5","Position matters and relevance can be graded. MRR if only the first hit matters."],
+ ["Customer segments. No labels exist.","Silhouette score","Internal measure: tight inside, far outside. Then check that segments make business sense."],
+ ["Summarising news articles.","ROUGE, plus a human or LLM judge","ROUGE checks coverage of the reference. It cannot check faithfulness, so add a judge."],
+ ["Model outputs a default probability that sets a loan's price.","Log loss or Brier score, plus a calibration plot","The probability itself is used, so it has to be right, not only the ranking."],
+ ["Three classes, one of them rare, and every class matters equally.","Macro F1","Macro gives the rare class the same weight as the big ones. Micro would hide it."],
+ ["Why is LightGBM faster than classic XGBoost?","Histograms, leaf-wise growth, GOSS and EFB","It tests a few bin edges instead of every value, spends splits where gain is biggest, and samples rows and bundles sparse features."],
+ ["Random forest versus gradient boosting, in one line each.","Forest: parallel trees, averaged. Boosting: a chain of trees on the errors.","Bagging cuts variance. Boosting cuts bias, and needs early stopping."],
+ ["Why are attention scores divided by √d_k?","To stop softmax from saturating","Dot products grow with dimension. Large scores make softmax one-hot and the gradients vanish."],
+ ["BERT versus GPT?","Encoder fills in masked tokens using both sides. Decoder predicts the next token using only the past.","BERT-style for embeddings and classification. GPT-style for generation and next-event prediction."],
+ ["A regulator wants reason codes from your LightGBM PD model.","SHAP values plus monotone constraints","SHAP gives each applicant's feature contributions. Monotone constraints keep the directions sensible."],
+ ["How would you use a transaction foundation model in a PD model?","Pretrain on unlabelled histories, then feed embeddings to LightGBM or fine-tune a PD head","Validate out-of-time, compare against the hand-feature baseline, and monitor drift."],
+ ["Your scorecard's Gini fell from 0.55 to 0.42 in production.","Check PSI first","A high PSI means the population shifted. Then check feature-level drift and whether the default definition or policy changed."]
+],qi=0;
+function updQ(){
+  var q=QS[qi];$("q-q").textContent=q[0];$("q-ans").textContent=q[1];$("q-why").textContent=q[2];
+  $("q-a").hidden=true;$("q-count").textContent="Question "+(qi+1)+" of "+QS.length;
+  $("q-next").textContent=qi===QS.length-1?"Start again":"Next question";
+  $("q-dots").innerHTML=QS.map(function(_,i){return '<i class="'+(i<qi?"done":i===qi?"now":"")+'"></i>'}).join("");
+}
+$("q-reveal").addEventListener("click",function(){$("q-a").hidden=false});
+$("q-next").addEventListener("click",function(){qi=(qi+1)%QS.length;updQ()});
+
+/* ================= ALGORITHMS ================= */
+function rng(seed){var a=seed;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){var u=Math.max(r(),1e-6),v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*v)}
+var GOODX=[0.08,0.14,0.2,0.24,0.3,0.33,0.38,0.42,0.47,0.52,0.58,0.66],BADX=[0.36,0.44,0.5,0.55,0.6,0.63,0.68,0.72,0.78,0.83,0.88,0.94];
+var CR=GOODX.map(function(x){return [x,0]}).concat(BADX.map(function(x){return [x,1]}));
+function LX(s){return 30+s*400} function LY(p){return 170-p*146}
+function sig(z){return 1/(1+Math.exp(-z))}
+
+/* ---------- logistic ---------- */
+function updL(){
+  var w=+$("lg-w").value,c=+$("lg-c").value,d="",i,ll=0,ok=0;
+  for(i=0;i<=80;i++){var s=i/80;d+=(i?"L":"M")+LX(s).toFixed(1)+","+LY(sig(w*(s-c))).toFixed(1)}
+  var h='<path class="axis" d="M30 24V170H430"/><path class="dash" d="M30 '+LY(0.5)+'H430"/>'+
+    '<text class="t" x="24" y="28" text-anchor="end">1</text><text class="t" x="24" y="174" text-anchor="end">0</text><text class="t" x="24" y="'+(LY(0.5)+4)+'" text-anchor="end">.5</text>'+
+    '<text class="t" x="230" y="198" text-anchor="middle">debt-to-income →</text>';
+  CR.forEach(function(q){var p=sig(w*(q[0]-c)),pt=q[1]?p:1-p;ll-=Math.log(Math.max(pt,1e-9));if(pt>0.5)ok++;
+    h+='<path class="stick" opacity=".45" d="M'+LX(q[0])+' '+LY(q[1])+'V'+LY(p).toFixed(1)+'"/>'});
+  h+='<path class="curve" d="'+d+'"/>';
+  CR.forEach(function(q){h+='<circle class="'+(q[1]?"c-pos":"c-neg")+'" r="5" cx="'+LX(q[0])+'" cy="'+LY(q[1])+'"/>'});
+  $("lg").innerHTML=h;ll/=CR.length;var acc=ok/CR.length;
+  setM("lg-ll",ll,ll/1.5);setM("lg-acc",acc,acc,pc(acc));
+  $("lg-w-o").textContent=w.toFixed(1);$("lg-c-o").textContent=c.toFixed(2);
+  $("lg-verdict").textContent=w<2?"Almost flat. The model says about 50% for everyone, so log loss sits near 0.69.":
+    w>20?"Very steep. Near-certain predictions, so each borrower on the wrong side costs a lot.":
+    "An S-curve through the overlap. Where it crosses 0.5 is the decision boundary, at debt-to-income "+c.toFixed(2)+".";
+}
+$("lg-w").addEventListener("input",updL);$("lg-c").addEventListener("input",updL);
+$("lg-fit").addEventListener("click",function(){var w=0,b=0,i,n=CR.length;
+  for(i=0;i<5000;i++){var gw=0,gb=0;CR.forEach(function(q){var e=sig(w*q[0]+b)-q[1];gw+=e*q[0];gb+=e});w-=2*gw/n;b-=2*gb/n}
+  $("lg-w").value=Math.min(30,w).toFixed(1);$("lg-c").value=Math.max(0.1,Math.min(0.9,-b/w)).toFixed(2);updL()});
+
+/* ---------- tree split ---------- */
+function gini(a,b){var n=a+b;if(!n)return NaN;var p=a/n;return 1-p*p-(1-p)*(1-p)}
+function splitAt(t){var lg=0,lb=0,rg=0,rb=0;CR.forEach(function(q){if(q[0]<t){if(q[1])lb++;else lg++}else{if(q[1])rb++;else rg++}});
+  var gl=gini(lg,lb),gr=gini(rg,rb),wg=((lg+lb)*(gl||0)+(rg+rb)*(gr||0))/CR.length;
+  return {lg:lg,lb:lb,rg:rg,rb:rb,gl:gl,gr:gr,gain:0.5-wg}}
+function TG(g){return 160-g/0.3*48}
+function updTr(){
+  var t=+$("tr-t").value,s=splitAt(t),d="",i;
+  for(i=0;i<=100;i++){var x=i/100;d+=(i?"L":"M")+LX(x).toFixed(1)+","+TG(splitAt(x).gain).toFixed(1)}
+  var h='<path class="axis" d="M30 86H430M30 160H430"/>';
+  CR.forEach(function(q){h+='<circle class="'+(q[1]?"c-pos":"c-neg")+'" r="6" cx="'+LX(q[0])+'" cy="'+(q[1]?64:40)+'"/>'});
+  h+='<path class="curve" d="'+d+'"/><path class="thr" d="M'+LX(t)+' 14V160"/><circle class="dot" r="5.5" cx="'+LX(t)+'" cy="'+TG(s.gain).toFixed(1)+'"/>'+
+     '<text class="t" x="30" y="104">gain</text><text class="t" x="430" y="104" text-anchor="end">credit utilisation →</text>';
+  $("tr").innerHTML=h;
+  setM("tr-gl",s.gl,s.gl/0.5);setM("tr-gr",s.gr,s.gr/0.5);setM("tr-gain",s.gain,s.gain/0.3);
+  $("tr-lh").textContent=s.lg+" repaid, "+s.lb+" defaulted";$("tr-rh").textContent=s.rg+" repaid, "+s.rb+" defaulted";
+  $("tr-t-o").textContent=t.toFixed(2);
+  $("tr-verdict").textContent=s.gain>0.2?"Strong split. Both piles are much purer than the parent.":
+    s.gain<0.05?"Weak split. The piles look like the parent, so a tree would not choose this.":
+    "Some gain. Press Best split to see the cut a tree would choose.";
+}
+$("tr-t").addEventListener("input",updTr);
+$("tr-best").addEventListener("click",function(){var best=0,bt=0.5,i;for(i=2;i<=98;i++){var g=splitAt(i/100).gain;if(g>best+1e-9){best=g;bt=i/100}}
+  $("tr-t").value=bt.toFixed(2);updTr()});
+
+/* ---------- gradient boosting ---------- */
+var GB=(function(){var r=rng(77),f=function(x){return 0.6*Math.sin(6.2832*x)+0.3*x},tr=[],va=[],i,x;
+  for(i=0;i<40;i++){x=(i+0.5)/40;tr.push([x,f(x)+0.15*gauss(r)])}
+  for(i=0;i<40;i++){x=r();va.push([x,f(x)+0.15*gauss(r)])}
+  return {tr:tr,va:va}})();
+function fitGB(lr,M){
+  var tr=GB.tr,va=GB.va,n=tr.length,F0=0,m,k;tr.forEach(function(p){F0+=p[1]/n});
+  var Ft=tr.map(function(){return F0}),Fv=va.map(function(){return F0}),st=[],eT=[],eV=[];
+  function mse(P,F){var s=0;P.forEach(function(p,j){s+=(p[1]-F[j])*(p[1]-F[j])});return s/P.length}
+  eT.push(mse(tr,Ft));eV.push(mse(va,Fv));
+  for(m=0;m<M;m++){
+    var res=tr.map(function(p,j){return p[1]-Ft[j]}),tot=0,ls=0,best=null;
+    res.forEach(function(v){tot+=v});
+    for(k=1;k<n;k++){ls+=res[k-1];var rs=tot-ls,sc=ls*ls/k+rs*rs/(n-k);
+      if(!best||sc>best.sc)best={sc:sc,thr:(tr[k-1][0]+tr[k][0])/2,l:ls/k,r:rs/(n-k)}}
+    st.push(best);
+    tr.forEach(function(p,j){Ft[j]+=lr*(p[0]<best.thr?best.l:best.r)});
+    va.forEach(function(p,j){Fv[j]+=lr*(p[0]<best.thr?best.l:best.r)});
+    eT.push(mse(tr,Ft));eV.push(mse(va,Fv));
+  }
+  return {F0:F0,st:st,eT:eT,eV:eV};
+}
+function GXp(x){return 20+x*400} function GYp(y){return 125-y*105}
+function updG(){
+  var M=+$("gb-m").value,lr=+$("gb-lr").value,fit=fitGB(lr,60),i,d="",h="";
+  function F(x){var v=fit.F0,j;for(j=0;j<M;j++){v+=lr*(x<fit.st[j].thr?fit.st[j].l:fit.st[j].r)}return v}
+  GB.tr.forEach(function(p){h+='<path class="stick" stroke-width="1.2" opacity=".5" d="M'+GXp(p[0]).toFixed(1)+' '+GYp(p[1]).toFixed(1)+'V'+GYp(F(p[0])).toFixed(1)+'"/>'});
+  GB.va.forEach(function(p){h+='<circle class="pt-v" r="3.5" cx="'+GXp(p[0]).toFixed(1)+'" cy="'+GYp(p[1]).toFixed(1)+'"/>'});
+  GB.tr.forEach(function(p){h+='<circle class="pt" r="3.5" cx="'+GXp(p[0]).toFixed(1)+'" cy="'+GYp(p[1]).toFixed(1)+'"/>'});
+  for(i=0;i<=400;i++){var x=i/400;d+=(i?"L":"M")+GXp(x).toFixed(1)+","+GYp(F(x)).toFixed(1)}
+  $("gb").innerHTML=h+'<path class="curve" d="'+d+'"/>';
+  var bm=0;for(i=1;i<=60;i++){if(fit.eV[i]<fit.eV[bm])bm=i}
+  setM("gb-tr",fit.eT[M],fit.eT[M]/0.2,fit.eT[M].toFixed(3));setM("gb-va",fit.eV[M],fit.eV[M]/0.2,fit.eV[M].toFixed(3));
+  $("gb-m-o").textContent=M;$("gb-lr-o").textContent=lr.toFixed(2);
+  $("gb-verdict").textContent=M===0?"Zero trees: the model predicts the average for everyone.":
+    (M>bm+3&&fit.eV[M]>fit.eV[bm]*1.03)?"Past the best point. Validation error was lowest at "+bm+" trees and is now higher while training error keeps falling. This is where early stopping cuts.":
+    (M<bm-3&&fit.eV[M]>fit.eV[bm]*1.03)?"Still underfitting. Each new tree fixes part of the remaining error.":
+    "Near the sweet spot for this learning rate (best validation at "+bm+" trees).";
+}
+$("gb-m").addEventListener("input",updG);$("gb-lr").addEventListener("input",updG);
+
+/* ---------- LightGBM ---------- */
+var ORD={level:[1,2,3,4,5,6,7],leaf:[1,3,6,13,2,12,7]},lvMode="leaf";
+function npos(i){var d=Math.floor(Math.log(i)/Math.LN2+1e-9),p=i-Math.pow(2,d);return [10+(p+0.5)/Math.pow(2,d)*420,22+d*40,d]}
+function updTree(){
+  var L=+$("lv-n").value,sp=ORD[lvMode].slice(0,L-1),S={},e="",h="",maxd=0;
+  sp.forEach(function(i){S[i]=1});
+  sp.forEach(function(i){var a=npos(i);[2*i,2*i+1].forEach(function(c){var b=npos(c);
+      e+='<path class="edge" d="M'+a[0].toFixed(1)+' '+a[1]+'L'+b[0].toFixed(1)+' '+b[1]+'"/>';
+      if(!S[c]){h+='<rect class="node-l" x="'+(b[0]-7).toFixed(1)+'" y="'+(b[1]-7)+'" width="14" height="14" rx="3"/>';if(b[2]>maxd)maxd=b[2]}});
+    h+='<circle class="node-s" r="8" cx="'+a[0].toFixed(1)+'" cy="'+a[1]+'"/>'});
+  $("tr2").innerHTML=e+h;$("lv-n-o").textContent=L+" · depth "+maxd;
+  document.querySelectorAll("#lv-btns .btn").forEach(function(b){b.classList.toggle("on",b.dataset.mode===lvMode)});
+  $("lv-verdict").textContent=lvMode==="leaf"?"Leaf-wise: split whichever leaf has the biggest gain. Lopsided and deeper, with lower loss for the same number of leaves. Overfits small data, so cap num_leaves and min_data_in_leaf.":
+    "Level-wise: finish a whole layer before going deeper. Balanced and safer, but spends splits on leaves that barely help.";
+}
+$("lv-n").addEventListener("input",updTree);
+document.querySelectorAll("#lv-btns .btn").forEach(function(b){b.addEventListener("click",function(){lvMode=b.dataset.mode;updTree()})});
+var HV=(function(){var r=rng(5),a=[],i;for(i=0;i<120;i++)a.push(Math.exp(0.6*gauss(r)));a.sort(function(x,y){return x-y});var mx=a[119];return a.map(function(v){return v/mx})})();
+function updH(){
+  var b=+$("hb-n").value,h='<path class="axis" d="M10 60H290"/>',i;
+  HV.forEach(function(v){var x=(10+v*280).toFixed(1);h+='<path class="tick" d="M'+x+' 38V60"/>'});
+  for(i=1;i<b;i++){var x=(10+HV[Math.floor(i*120/b)]*280).toFixed(1);h+='<path class="bin" d="M'+x+' 20V68"/>'}
+  $("hb").innerHTML=h;$("hb-n-o").textContent=b;$("hb-v").textContent="119 → "+(b-1);
+}
+$("hb-n").addEventListener("input",updH);
+
+/* ---------- attention ---------- */
+var AT=["The","borrower","missed","payments","so","the","bank","cut","her","limit"],atSel=8,atMask=false;
+var AL=(function(){var n=AT.length,m=[],i,j;for(i=0;i<n;i++){m.push([]);for(j=0;j<n;j++)m[i].push(i===j?1:0)}
+  [[0,1,2],[1,0,1],[1,2,1.6],[1,8,1.2],[2,1,2.4],[2,3,2.4],[3,2,2.2],[3,1,1],[4,2,1.6],[4,7,1.6],[5,6,2],[6,5,1],[6,7,1.8],
+   [7,6,2.4],[7,9,2.2],[7,2,1.4],[7,4,0.8],[8,1,3],[8,6,0.9],[9,8,2],[9,7,2],[9,1,1]].forEach(function(a){m[a[0]][a[1]]=a[2]});return m})();
+(function(){var box=$("at-toks");AT.forEach(function(w,i){var b=document.createElement("button");b.className="btn";b.type="button";b.textContent=w;b.dataset.i=i;box.appendChild(b)});
+  box.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;atSel=+b.dataset.i;updA()})})();
+function updA(){
+  var q=atSel,s=+$("at-s").value,n=AT.length,w=[],z=0,j,h="",yq=24+q*28;
+  for(j=0;j<n;j++){w.push((!atMask||j<=q)?Math.exp(s*AL[q][j]):0);z+=w[j]}
+  w=w.map(function(v){return v/z});
+  for(j=0;j<n;j++){var yk=24+j*28;if(w[j]>0.02)h+='<path class="att-l" stroke-width="'+(0.6+w[j]*10).toFixed(1)+'" opacity="'+(0.2+w[j]*0.8).toFixed(2)+'" d="M128 '+(yq-4)+'C180 '+(yq-4)+' 180 '+(yk-4)+' 232 '+(yk-4)+'"/>'}
+  for(j=0;j<n;j++){var y=24+j*28,masked=atMask&&j>q;
+    h+='<text class="tk'+(j===q?" sel":"")+'" x="120" y="'+y+'" text-anchor="end" opacity="'+(j===q?1:0.4)+'">'+AT[j]+'</text>'+
+       '<text class="tk" x="240" y="'+y+'" opacity="'+(masked?0.2:(0.4+0.6*Math.min(1,w[j]*3)).toFixed(2))+'">'+AT[j]+'</text>';
+    if(masked)h+='<text class="t" x="352" y="'+y+'" text-anchor="end">masked</text>';
+    else if(w[j]>=0.05)h+='<text class="t" x="352" y="'+y+'" text-anchor="end">'+Math.round(w[j]*100)+'%</text>'}
+  $("att").innerHTML=h;
+  var idx=w.map(function(_,i){return i}).sort(function(a,b){return w[b]-w[a]}),top=idx[0];
+  $("at-bars").innerHTML=idx.slice(0,4).map(function(i){return '<div class="m"><span class="m-name">'+AT[i]+(i===q?' <span style="font-weight:500;color:var(--muted)">(itself)</span>':'')+'</span><span class="m-val">'+Math.round(w[i]*100)+'%</span><span class="m-bar"><i style="width:'+(w[i]*100).toFixed(1)+'%"></i></span></div>'}).join("");
+  var v="“"+AT[q]+"” puts "+Math.round(w[top]*100)+"% of its attention on "+(top===q?"itself":"“"+AT[top]+"”")+".";
+  if(atMask)v+=" Mask on: it can only see itself and earlier words, as in GPT.";
+  if(s<0.6)v+=" Low sharpness: attention is spread thin over everything.";
+  else if(s>2)v+=" High sharpness: almost all weight on one word. Unscaled dot products do this, hence ÷√d_k.";
+  $("at-verdict").textContent=v;$("at-s-o").textContent=s.toFixed(1)+"×";
+  $("at-mask").textContent="Causal mask: "+(atMask?"on":"off");$("at-mask").setAttribute("aria-pressed",atMask?"true":"false");$("at-mask").classList.toggle("on",atMask);
+  document.querySelectorAll("#at-toks .btn").forEach(function(b){b.classList.toggle("on",+b.dataset.i===q)});
+}
+$("at-s").addEventListener("input",updA);
+$("at-mask").addEventListener("click",function(){atMask=!atMask;updA()});
+
+/* ---------- transformer ---------- */
+var TF=[
+ ["Tokens","Text or events are cut into pieces and mapped to ids.","In credit data one token can be one transaction: amount bucket, merchant type, days since the last one."],
+ ["Embedding + position","Each id becomes a vector, and a position signal is added.","Attention has no sense of order by itself, so order has to be injected here."],
+ ["Self-attention","Every token looks at every other token and pulls in what is relevant.","The only step where tokens exchange information. Multi-head = several patterns at once."],
+ ["Add & Norm","Add the block's input back (residual), then layer-normalise.","Residuals let gradients flow through deep stacks. Normalising keeps the scale stable."],
+ ["MLP","A small feed-forward network applied to each token separately.","Attention moves information between tokens. The MLP transforms it. Most parameters live here."],
+ ["Output head","A final layer turns the vectors into what you need.","Next-token probabilities for a GPT. A class or a PD score once fine-tuned."]
+],tfBtns=document.querySelectorAll("#tf-pipe .stage");
+function setTF(b){tfBtns.forEach(function(x){x.classList.toggle("on",x===b)});var s=TF[+b.dataset.s];
+  $("tf-t").textContent=s[0];$("tf-d").textContent=s[1];$("tf-s").textContent=s[2]}
+tfBtns.forEach(function(b){b.addEventListener("click",function(){setTF(b)})});
+var TY=[
+ ["Both directions at once","Hide about 15% of tokens, predict them","Classification, embeddings, search","Embed a customer's history, feed it to the PD model"],
+ ["Only the past (causal mask)","Predict the next token","Generation, next-event prediction","Predict the next transaction; use the last hidden state as the customer embedding"],
+ ["Encoder: both ways. Decoder: the past, plus cross-attention to the encoder","Corrupt the input, rebuild it","Translation, summarisation","Summarise financial statements or collections notes"]
+];
+function setTY(k){TY[k].forEach(function(t,i){$("ty-"+i).textContent=t});
+  document.querySelectorAll("#ty-btns .btn").forEach(function(b){b.classList.toggle("on",+b.dataset.ty===k)})}
+document.querySelectorAll("#ty-btns .btn").forEach(function(b){b.addEventListener("click",function(){setTY(+b.dataset.ty)})});
+var SW=["repay","default","refinance","call","wait","move"],SLG=[2.6,2.0,1.2,0.6,0.2,-0.2];
+function updSm(){
+  var T=+$("sm-t").value,k=+$("sm-k").value,z=0,p=SLG.map(function(l,i){return i<k?Math.exp(l/T):0});
+  p.forEach(function(v){z+=v});
+  $("sm-bars").innerHTML=SW.map(function(w,i){var v=p[i]/z;return '<div class="m"'+(i>=k?' style="opacity:.35"':'')+'><span class="m-name">'+w+'</span><span class="m-val">'+(i<k?Math.round(v*100)+"%":"cut")+'</span><span class="m-bar"><i style="width:'+(v*100).toFixed(1)+'%"></i></span></div>'}).join("");
+  $("sm-t-o").textContent=T.toFixed(1);$("sm-k-o").textContent=k;
+  $("sm-verdict").textContent=T<0.5?"Low temperature: the top word wins almost every time. Safe and repetitive.":
+    T>1.4?"High temperature: flatter odds, more surprising picks, more mistakes.":
+    "Temperature 1 uses the model's own odds. Top-k drops everything outside the k most likely words.";
+}
+$("sm-t").addEventListener("input",updSm);$("sm-k").addEventListener("input",updSm);
+
+/* ---------- bias / variance ---------- */
+function bvT(c){return 0.75*Math.exp(-0.4*c)+0.04} function bvV(c){return bvT(c)+0.006*c*c}
+function BX(c){return 40+(c-1)/9*380} function BY(e){return 165-e/0.75*140}
+function updBV(){
+  var c=+$("bv-c").value,a="",b="",i;
+  for(i=0;i<=45;i++){var x=1+i/5;a+=(i?"L":"M")+BX(x).toFixed(1)+","+BY(bvT(x)).toFixed(1);b+=(i?"L":"M")+BX(x).toFixed(1)+","+BY(bvV(x)).toFixed(1)}
+  $("bv").innerHTML='<path class="axis" d="M40 20V165H420"/><path class="dash" d="M'+BX(c)+' 20V165"/><path class="curve" d="'+a+'"/><path class="curve2" d="'+b+'"/>'+
+    '<circle class="dot2" r="5.5" cx="'+BX(c)+'" cy="'+BY(bvT(c)).toFixed(1)+'"/><circle class="dot" r="5.5" cx="'+BX(c)+'" cy="'+BY(bvV(c)).toFixed(1)+'"/>'+
+    '<text class="t" x="230" y="184" text-anchor="middle">simple ← model complexity → flexible</text><text class="t" transform="translate(16 92) rotate(-90)" text-anchor="middle">error</text>';
+  $("bv-c-o").textContent=c<3.5?"simple":c>6?"flexible":"balanced";
+  $("bv-verdict").textContent=c<3.5?"Underfit (high bias). Both errors are high. Fix: more features, a deeper model, less regularisation.":
+    c>6?"Overfit (high variance). Training error is low, validation error is rising. Fix: regularise, more data, early stopping, bagging.":
+    "Sweet spot. Validation error is at its lowest. This is what cross-validation searches for.";
+}
+$("bv-c").addEventListener("input",updBV);
+
+/* ---------- PD lifecycle ---------- */
+var PD=[
+ ["Define default","Usually 90+ days past due, or judged unlikely to pay, within a 12-month window. Decide exclusions: fraud, deceased, indeterminate accounts.","Trap: changing the definition between development and monitoring makes every later comparison meaningless."],
+ ["Sample","Pick observation dates. Features look back from that date (observation window). The label looks forward 12 months (performance window). Hold out the latest vintages as out-of-time.","Trap: only approved applicants have outcomes. Address it with reject inference."],
+ ["Features","Bureau, application and behavioural data. Transaction aggregates: recency, frequency, trend, utilisation, delinquency counts. Decide how missing values are treated.","Trap: any field updated after the observation date is leakage."],
+ ["Select","Keep features with useful IV, low correlation with each other (VIF), stable distribution over time (PSI) and a direction that makes business sense.","Trap: IV above 0.5 is more often leakage than a great feature."],
+ ["Model","Logistic scorecard on WoE bins as the benchmark. LightGBM with monotone constraints as the challenger. Tune with time-based validation.","Say: “I always keep a simple benchmark so I can show what the complex model adds.”"],
+ ["Calibrate","Map scores to PDs that match observed default rates. Anchor to the long-run average for through-the-cycle, or to current conditions for point-in-time. Group into rating grades.","Trap: class weights or under-sampling make raw outputs too high. Recalibrate."],
+ ["Validate","Discrimination: Gini and KS, in-time and out-of-time. Calibration: predicted against observed by grade. Stability: PSI. Also by segment, plus explainability and fairness checks.","Say: “Discrimination, calibration, stability. In that order.”"],
+ ["Monitor","Monthly: PSI on score and key features, Gini trend, predicted against actual default rate, override rate. Set triggers for recalibration and for full redevelopment.","Rule of thumb: PSI under 0.1 stable, 0.1–0.25 investigate, above 0.25 act."]
+],pdBtns=document.querySelectorAll("#pd-pipe .stage");
+function setPD(b){pdBtns.forEach(function(x){x.classList.toggle("on",x===b)});var s=PD[+b.dataset.s];
+  $("pd-t").textContent=s[0];$("pd-d").textContent=s[1];$("pd-s").textContent=s[2]}
+pdBtns.forEach(function(b){b.addEventListener("click",function(){setPD(b)})});
+setPD(pdBtns[0]);
+(function(){var btn=$("deep-all"),open=false;btn.addEventListener("click",function(){open=!open;
+  document.querySelectorAll("details.deep").forEach(function(d){d.open=open});
+  btn.textContent=open?"Close all deep dives":"Open all deep dives"})})();
+
+updL();updTr();updG();updTree();updH();updA();setTF(tfBtns[2]);setTY(0);updSm();updBV();
+updC();updR();updK();updS();updT(0);updI();updQ();
+})();
+</script>
+</body>
+</html>
